@@ -35,6 +35,7 @@ More areas will be added as their first skills are ready.
 ### SEO
 
 - **[seo-people-also-ask](seo/seo-people-also-ask/)**: Searches Google for a term in your own Chrome through Claude in Chrome and returns the "People also ask" questions and "People also search for" terms, in Google's order and wording. It opens a few questions first so Google loads more, and stops for you if Google shows a CAPTCHA. ([Guide](guides/seo/seo-people-also-ask.md))
+- **[seo-search-console-brief](seo/seo-search-console-brief/)**: Pulls your Google Search Console data through a connector or the Performance report export and turns it into a ranked SEO recommendations brief. A script compares two periods to find page-one results that get fewer clicks than they should, searches close to the top, pages losing clicks with the likely cause, and pages competing for the same search, with every number tied to its dates. ([Guide](guides/seo/seo-search-console-brief.md))
 
 ## How the repo is organized
 
