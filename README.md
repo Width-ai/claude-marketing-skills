@@ -13,7 +13,8 @@ Built by [Width.ai](https://width.ai). Also see our [n8n workflow templates](htt
 | Area | What's in it |
 |---|---|
 | [Google Ads](google-ads/) | Building, managing, and optimizing Google Ads accounts: campaign builds, ad copy, search terms, AI Max and Performance Max, recommendations, safe changes, change history |
-| [SEO](seo/) | Search engine optimization research and content planning: People also ask questions and related searches |
+| [SEO](seo/) | Search engine optimization research and reporting: People also ask questions and related searches, and Search Console recommendations briefs |
+| [Analytics](analytics/) | Website analytics reporting: landing page performance from PostHog |
 
 More areas will be added as their first skills are ready.
 
@@ -36,6 +37,10 @@ More areas will be added as their first skills are ready.
 
 - **[seo-people-also-ask](seo/seo-people-also-ask/)**: Searches Google for a term in your own Chrome through Claude in Chrome and returns the "People also ask" questions and "People also search for" terms, in Google's order and wording. It opens a few questions first so Google loads more, and stops for you if Google shows a CAPTCHA. ([Guide](guides/seo/seo-people-also-ask.md))
 - **[seo-search-console-brief](seo/seo-search-console-brief/)**: Pulls your Google Search Console data through a connector or the Performance report export and turns it into a ranked SEO recommendations brief. A script compares two periods to find page-one results that get fewer clicks than they should, searches close to the top, pages losing clicks with the likely cause, and pages competing for the same search, with every number tied to its dates. ([Guide](guides/seo/seo-search-console-brief.md))
+
+### Analytics
+
+- **[posthog-landing-page-report](analytics/posthog-landing-page-report/)**: Pulls landing page data from PostHog through its connector or SQL editor exports and builds a landing page report: sessions, bounce rate, time per session, channels, scroll depth, and conversions per landing page against the period before. A script computes every number and lists only the changes beyond normal variation, plus pages converting clearly above or below the rest and signs of broken conversion tracking. ([Guide](guides/analytics/posthog-landing-page-report.md))
 
 ## How the repo is organized
 
