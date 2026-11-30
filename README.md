@@ -14,6 +14,7 @@ Built by [Width.ai](https://width.ai). Also see our [n8n workflow templates](htt
 |---|---|
 | [Google Ads](google-ads/) | Building, managing, and optimizing Google Ads accounts: campaign builds, ad copy, search terms, AI Max and Performance Max, recommendations, safe changes, change history |
 | [SEO](seo/) | Search engine optimization research and reporting: People also ask questions and related searches, and Search Console recommendations briefs |
+| [GEO](geo/) | Generative engine optimization: a Claude Code toolkit of skills, agents, and scripts for visibility in AI search, covering citability, AI crawler access, llms.txt, brand mentions, structured data, audits, and client reports |
 | [Analytics](analytics/) | Website analytics reporting: landing page performance from PostHog |
 
 More areas will be added as their first skills are ready.
@@ -37,6 +38,35 @@ More areas will be added as their first skills are ready.
 
 - **[seo-people-also-ask](seo/seo-people-also-ask/)**: Searches Google for a term in your own Chrome through Claude in Chrome and returns the "People also ask" questions and "People also search for" terms, in Google's order and wording. It opens a few questions first so Google loads more, and stops for you if Google shows a CAPTCHA. ([Guide](guides/seo/seo-people-also-ask.md))
 - **[seo-search-console-brief](seo/seo-search-console-brief/)**: Pulls your Google Search Console data through a connector or the Performance report export and turns it into a ranked SEO recommendations brief. A script compares two periods to find page-one results that get fewer clicks than they should, searches close to the top, pages losing clicks with the likely cause, and pages competing for the same search, with every number tied to its dates. ([Guide](guides/seo/seo-search-console-brief.md))
+
+### GEO
+
+One connected toolkit for Claude Code, installed together with its own installer. See [geo/README.md](geo/README.md#install) to install it.
+
+- **[geo](geo/geo/)**: The `/geo` orchestrator. Routes every GEO command, detects the business type, and runs a full audit by launching 5 agents in parallel and combining their scores into a GEO Score from 0 to 100. ([Guide](guides/geo/geo.md))
+- **[geo-audit](geo/skills/geo-audit/)**: Runs a full GEO and SEO audit of a site and writes a report with the GEO Score, findings by severity, quick wins, and a 30-day action plan. ([Guide](guides/geo/geo-audit.md))
+- **[geo-citability](geo/skills/geo-citability/)**: Scores each passage on a page for how likely AI systems are to quote it, and suggests rewrites for the weakest ones. ([Guide](guides/geo/geo-citability.md))
+- **[geo-crawlers](geo/skills/geo-crawlers/)**: Checks which AI crawlers (GPTBot, ClaudeBot, PerplexityBot, and others) can reach the site through robots.txt, meta tags, and headers, and recommends a robots.txt. ([Guide](guides/geo/geo-crawlers.md))
+- **[geo-llmstxt](geo/skills/geo-llmstxt/)**: Checks an existing llms.txt file against the standard, or writes a new one from a crawl of the site. ([Guide](guides/geo/geo-llmstxt.md))
+- **[geo-brand-mentions](geo/skills/geo-brand-mentions/)**: Scans a brand's presence on YouTube, Reddit, Wikipedia, LinkedIn, and other sites AI models cite, and scores its brand authority. ([Guide](guides/geo/geo-brand-mentions.md))
+- **[geo-platform-optimizer](geo/skills/geo-platform-optimizer/)**: Scores readiness for Google AI Overviews, ChatGPT, Perplexity, Gemini, and Bing Copilot one by one, with a fix list for each. ([Guide](guides/geo/geo-platform-optimizer.md))
+- **[geo-schema](geo/skills/geo-schema/)**: Finds and checks Schema.org structured data, and writes ready-to-paste JSON-LD for what's missing. ([Guide](guides/geo/geo-schema.md))
+- **[geo-technical](geo/skills/geo-technical/)**: Audits technical SEO with AI-specific checks, such as whether AI crawlers, which don't run JavaScript, can see the page content. ([Guide](guides/geo/geo-technical.md))
+- **[geo-content](geo/skills/geo-content/)**: Rates content on E-E-A-T, depth, readability, freshness, and topical authority, with rewrite suggestions. ([Guide](guides/geo/geo-content.md))
+- **[geo-report](geo/skills/geo-report/)**: Combines the audit files into one client-ready report written for business owners. ([Guide](guides/geo/geo-report.md))
+- **[geo-report-pdf](geo/skills/geo-report-pdf/)**: Turns the audit report into a styled PDF with a cover page and color-coded scores, using pandoc and Chrome. ([Guide](guides/geo/geo-report-pdf.md))
+- **[geo-prospect](geo/skills/geo-prospect/)**: Tracks GEO agency prospects from lead to won or lost, with audit history, notes, and a pipeline summary. ([Guide](guides/geo/geo-prospect.md))
+- **[geo-proposal](geo/skills/geo-proposal/)**: Writes a GEO service proposal from an audit, with three packages, pricing, and a timeline. ([Guide](guides/geo/geo-proposal.md))
+- **[geo-compare](geo/skills/geo-compare/)**: Compares two audits of the same site and writes a monthly progress report for the client. ([Guide](guides/geo/geo-compare.md))
+- **[geo-update](geo/skills/geo-update/)**: Updates an installed copy of the GEO toolkit from this repo, showing what changed first. ([Guide](guides/geo/geo-update.md))
+
+Agents that run in parallel during a full audit:
+
+- **[geo-ai-visibility](geo/agents/geo-ai-visibility.md)**: Citability, AI crawler access, llms.txt, and brand mentions. ([Guide](guides/geo/agents/geo-ai-visibility.md))
+- **[geo-platform-analysis](geo/agents/geo-platform-analysis.md)**: Readiness for each AI search platform. ([Guide](guides/geo/agents/geo-platform-analysis.md))
+- **[geo-technical](geo/agents/geo-technical.md)**: Technical SEO, rendering, Core Web Vitals risk, and security. ([Guide](guides/geo/agents/geo-technical.md))
+- **[geo-content](geo/agents/geo-content.md)**: E-E-A-T, readability, AI-written content signals, and topical authority. ([Guide](guides/geo/agents/geo-content.md))
+- **[geo-schema](geo/agents/geo-schema.md)**: Structured data detection, validation, and generation. ([Guide](guides/geo/agents/geo-schema.md))
 
 ### Analytics
 
@@ -91,6 +121,10 @@ npx skills add Width-ai/claude-marketing-skills --skill <skill-name> --global
 ```
 
 Leave off `--global` to install into the current project only.
+
+### The GEO toolkit
+
+The skills in [geo/](geo/) are one toolkit that runs in Claude Code. Install them together with the toolkit's installer, as described in [geo/README.md](geo/README.md#install), rather than one by one.
 
 ### Claude API
 

@@ -4,6 +4,13 @@
 Checks every marketing area, skill, and guide, and the README indexes that
 list them.
 
+Most areas hold standalone skills at <area>/<skill-name>/SKILL.md. A toolkit
+area (one with a skills/ folder, such as geo/) mirrors an upstream toolkit
+instead: an orchestrator skill at <area>/<name>/SKILL.md, sub-skills at
+<area>/skills/<name>/SKILL.md, and agents at <area>/agents/<name>.md, installed
+together by the toolkit's own installer. Toolkit files are kept as upstream
+wrote them, so only names, descriptions, guides, and indexes are checked there.
+
 Dependency-free, so it runs anywhere with Python 3.9 or later:
 
     python3 scripts/validate.py
@@ -233,6 +240,113 @@ def check_guide(area: Path, skill_dir: Path, version: str | None) -> None:
         error(guide, f"Version row says {row.group(1)!r} but SKILL.md metadata.version is {version!r}")
 
 
+def toolkit_frontmatter(path: Path, text: str) -> dict:
+    """Read name and description from upstream frontmatter, which may use YAML lists."""
+    match = re.match(r"\A---\n(.*?)\n---\n", text, re.DOTALL)
+    if not match:
+        error(path, "must start with YAML frontmatter between --- lines")
+        return {}
+    lines = match.group(1).split("\n")
+    data: dict = {}
+    for i, line in enumerate(lines):
+        m = re.match(r"^(name|description):(?:\s+(.*))?$", line)
+        if not m:
+            continue
+        value = (m.group(2) or "").strip()
+        if value[:1] in (">", "|"):
+            block = []
+            for nxt in lines[i + 1:]:
+                if nxt and not nxt.startswith((" ", "\t")):
+                    break
+                block.append(nxt.strip())
+            value = " ".join(b for b in block if b)
+        data[m.group(1)] = unquote(value)
+    return data
+
+
+def check_toolkit_item(path: Path, expected: str, seen: dict[str, Path], kind: str) -> None:
+    """A toolkit skill or agent: a matching, unique name and a usable description."""
+    text = read(path)
+    meta = toolkit_frontmatter(path, text)
+    name = meta.get("name", "")
+    if name != expected:
+        error(path, f"{kind} name {name!r} must match {expected!r}")
+    elif name in seen:
+        error(path, f"{kind} name {name!r} is already used by {rel(seen[name])}")
+    else:
+        seen[name] = path
+    description = meta.get("description", "")
+    if not description:
+        error(path, "frontmatter is missing description")
+    elif len(description) > MAX_DESCRIPTION_LENGTH:
+        error(path, f"description is {len(description)} characters, over the {MAX_DESCRIPTION_LENGTH}-character limit")
+
+
+def check_toolkit_guide(area: Path, guide: Path, target: str) -> None:
+    """A toolkit guide: same sections as any guide, linking to its skill or agent file."""
+    if not guide.exists():
+        error(ROOT / target, f"has no guide. Create {rel(guide)} from templates/guide-template.md.")
+        return
+    text = read(guide)
+    check_text_rules(guide, text, placeholders=True, em_dashes=True)
+    if not text.lstrip().startswith("# "):
+        error(guide, "must start with a # title")
+    depth = "../" * (len(guide.relative_to(ROOT).parts) - 1)
+    if f"]({depth}{target})" not in text:
+        error(guide, f"is missing the **Skill folder:** link to {depth}{target}")
+    positions = []
+    for heading in GUIDE_SECTIONS:
+        found = re.search(rf"(?m)^{re.escape(heading)}\s*$", text)
+        if not found:
+            error(guide, f"is missing the section {heading!r}")
+        else:
+            positions.append(found.start())
+    if len(positions) == len(GUIDE_SECTIONS) and positions != sorted(positions):
+        error(guide, "sections are out of order. Follow templates/guide-template.md.")
+    if not VERSION_ROW_RE.search(text):
+        error(guide, "is missing the **Version** row in At a glance")
+
+
+def check_toolkit_area(area: Path, area_readme: str, root_readme: str, seen_names: dict[str, Path],
+                       toolkit_guides: set) -> list[Path]:
+    """Check a toolkit area. Returns the SKILL.md files it holds."""
+    area_readme_path = area / "README.md"
+    root_readme_path = ROOT / "README.md"
+    skill_files: list[Path] = []
+    entries = []  # (name, SKILL.md or agent file, guide, target link)
+    for child in sorted(area.iterdir()):
+        if child.is_dir() and (child / "SKILL.md").exists():
+            entries.append((child.name, child / "SKILL.md", ROOT / "guides" / area.name / f"{child.name}.md",
+                            f"{area.name}/{child.name}/", "skill"))
+    for child in sorted((area / "skills").iterdir()):
+        if not child.is_dir():
+            continue
+        if not (child / "SKILL.md").exists():
+            error(child, "has no SKILL.md")
+            continue
+        entries.append((child.name, child / "SKILL.md", ROOT / "guides" / area.name / f"{child.name}.md",
+                        f"{area.name}/skills/{child.name}/", "skill"))
+    agent_names: dict[str, Path] = {}
+    if (area / "agents").is_dir():
+        for agent in sorted((area / "agents").glob("*.md")):
+            entries.append((agent.stem, agent, ROOT / "guides" / area.name / "agents" / f"{agent.stem}.md",
+                            f"{area.name}/agents/{agent.name}", "agent"))
+    for name, path, guide, target, kind in entries:
+        if kind == "skill":
+            skill_files.append(path)
+            check_toolkit_item(path, name, seen_names, kind)
+        else:
+            check_toolkit_item(path, name, agent_names, kind)
+        check_toolkit_guide(area, guide, target)
+        toolkit_guides.add(guide)
+        guide_rel = guide.relative_to(ROOT).as_posix()
+        if f"../{guide_rel}" not in area_readme:
+            error(area_readme_path, f"must list {kind} {name} with a link to ../{guide_rel}")
+        if guide_rel not in root_readme:
+            error(root_readme_path, f"must list {kind} {name} with a link to {guide_rel}")
+    return skill_files
+
+
 def main() -> int:
     root_readme_path = ROOT / "README.md"
     root_readme = read(root_readme_path) if root_readme_path.exists() else ""
@@ -252,6 +366,8 @@ def main() -> int:
     ]
     skills: list[tuple[Path, Path]] = []
     seen_names: dict[str, Path] = {}
+    toolkit_skill_files: list[Path] = []
+    toolkit_guides: set = set()
 
     for area in areas:
         if not NAME_RE.match(area.name):
@@ -265,6 +381,10 @@ def main() -> int:
         else:
             area_readme = read(area_readme_path)
             check_text_rules(area_readme_path, area_readme, placeholders=True, em_dashes=True)
+
+        if (area / "skills").is_dir():
+            toolkit_skill_files += check_toolkit_area(area, area_readme, root_readme, seen_names, toolkit_guides)
+            continue
 
         for child in sorted(area.iterdir()):
             if child.name in IGNORED_FILES or child == area_readme_path:
@@ -287,7 +407,7 @@ def main() -> int:
                 error(root_readme_path, f"must list {name} in the Skills section with a link to guides/{area.name}/{name}.md")
 
     # A SKILL.md anywhere else won't be found by the indexes or installed the way the guides describe.
-    skill_files = {child / "SKILL.md" for _, child in skills}
+    skill_files = {child / "SKILL.md" for _, child in skills} | set(toolkit_skill_files)
     for path in sorted(ROOT.rglob("SKILL.md")):
         if any(part.startswith(".") or part == "node_modules" for part in path.relative_to(ROOT).parts):
             continue
@@ -299,9 +419,17 @@ def main() -> int:
     skill_keys = {(a.name, s.name) for a, s in skills}
     if guides_dir.exists():
         for path in sorted(guides_dir.rglob("*")):
-            if path.is_dir() or path.name in IGNORED_FILES or path == guides_readme:
+            if path.is_dir() or path.name in IGNORED_FILES or path == guides_readme or path in toolkit_guides:
                 continue
             parts = path.relative_to(guides_dir).parts
+            if len(parts) == 2 and path.name == "README.md":
+                # An area's guides README: plain-language rules, and a link to every guide beside it.
+                text = read(path)
+                check_text_rules(path, text, placeholders=True, em_dashes=True)
+                for guide in sorted(path.parent.glob("*.md")):
+                    if guide.name != "README.md" and f"]({guide.name})" not in text:
+                        error(path, f"must link to {guide.name}")
+                continue
             if len(parts) != 2 or path.suffix != ".md":
                 error(path, "guides go at guides/<area>/<skill-name>.md")
             elif (parts[0], path.stem) not in skill_keys:
@@ -313,7 +441,8 @@ def main() -> int:
             print(f"  - {message}")
         return 1
 
-    print(f"OK: {len(areas)} areas, {len(skills)} skills, all valid.")
+    extra = f" plus {len(toolkit_skill_files)} toolkit skills" if toolkit_skill_files else ""
+    print(f"OK: {len(areas)} areas, {len(skills)} skills{extra}, all valid.")
     return 0
 
 
