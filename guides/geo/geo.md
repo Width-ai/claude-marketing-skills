@@ -1,4 +1,4 @@
-# Our GEO Optimization Framework | Optimize a Website for AI Search with One /geo Command in Claude Code
+# Our Generative Engine Optimization Framework | Optimize a Website for AI Search with One /geo Command in Claude Code
 
 **Skill folder:** [`geo/geo/`](../../geo/geo/)
 
@@ -19,7 +19,7 @@ To automate the content side of GEO, read our free [Automated Content Generation
 
 Who it's for: business owners and in-house marketers who want to show up in AI answers, SEO teams adding GEO to their work, and agencies selling GEO to clients.
 
-## At a glance
+## At a glance - our Generative Engine Optimization Platform
 
 | | |
 |---|---|
