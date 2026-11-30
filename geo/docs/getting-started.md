@@ -22,14 +22,14 @@ npm install -g @anthropic-ai/claude-code
 ### macOS / Linux — one-liner
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zubair-trabzada/geo-seo-claude/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Width-ai/claude-marketing-skills/main/geo/install.sh | bash
 ```
 
 ### macOS / Linux — manual
 
 ```bash
-git clone https://github.com/zubair-trabzada/geo-seo-claude.git
-cd geo-seo-claude
+git clone https://github.com/Width-ai/claude-marketing-skills.git
+cd claude-marketing-skills/geo
 ./install.sh
 ```
 
@@ -39,15 +39,15 @@ PowerShell and Command Prompt are not supported. You must use [Git Bash](https:/
 
 ```bash
 # One-liner (run from Git Bash)
-curl -fsSL https://raw.githubusercontent.com/zubair-trabzada/geo-seo-claude/main/install-win.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Width-ai/claude-marketing-skills/main/geo/install-win.sh | bash
 
 # Manual
-git clone https://github.com/zubair-trabzada/geo-seo-claude.git
-cd geo-seo-claude
+git clone https://github.com/Width-ai/claude-marketing-skills.git
+cd claude-marketing-skills/geo
 ./install-win.sh
 ```
 
-Right-click the cloned folder and choose "Open Git Bash here", or navigate to it inside an existing Git Bash session.
+Right-click the `geo` folder inside the cloned repo and choose "Open Git Bash here", or navigate to it inside an existing Git Bash session.
 
 ### What the installer does
 

@@ -4,7 +4,7 @@ Skills, agents, and Python scripts for generative engine optimization (GEO): mak
 
 **Belongs here:** skills about visibility in AI search and AI answers: citability, AI crawler access, llms.txt, brand mentions on the sites AI models cite, and structured data. Classic search research and Search Console work go in [seo](../seo/).
 
-This area works differently from the others. It's one connected toolkit, installed together by its own installer, with an orchestrator skill (`/geo`) that routes commands to 15 sub-skills and runs 5 agents in parallel for a full audit. It follows the layout of [geo-seo-claude](https://github.com/zubair-trabzada/geo-seo-claude) by Zubair Trabzada, used under the MIT License (see [LICENSE](LICENSE)).
+This area works differently from the others. It's one connected toolkit, installed together by its own installer, with an orchestrator skill (`/geo`) that routes commands to 15 sub-skills and runs 5 agents in parallel for a full audit. 
 
 ## Skills
 
