@@ -6,6 +6,8 @@ Type `/geo audit https://example.com` in Claude Code and the toolkit runs a full
 
 Every other GEO command goes through it too, from a quick visibility check to a client proposal.
 
+To automate the content side of GEO, read our free [Automated Content Generation Ebook](https://www.width.ai/automated-content-generation-ebook). It explains how an AI system that writes long-form content built to rank works, and how to plug it into the marketing tools you already use.
+
 ---
 
 ## What it's used for
