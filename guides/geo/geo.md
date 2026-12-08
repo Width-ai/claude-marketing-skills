@@ -8,6 +8,10 @@ This framework turns that work into one command. Type *"/geo audit https://examp
 
 To automate the content side of GEO, read our free [Automated Content Generation Ebook](https://www.width.ai/automated-content-generation-ebook). It explains how an AI system that writes long-form content built to rank works, and how to plug it into the marketing tools you already use.
 
+We used this skill framework to go from 0 to 209 AI citations in 90 days.
+
+![AI responses report showing 209 AI citations across all platforms](images/ai-citations-209.png)
+
 ### Built by www.width.ai
 ---
 

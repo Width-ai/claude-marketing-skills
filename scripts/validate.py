@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Top-level folders that are not marketing areas. Hidden folders are skipped too.
 NOT_AREAS = {"guides", "templates", "scripts", "node_modules"}
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
 
 SKILL_LINE_BUDGET = 500
 MAX_NAME_LENGTH = 64
@@ -429,6 +430,9 @@ def main() -> int:
                 for guide in sorted(path.parent.glob("*.md")):
                     if guide.name != "README.md" and f"]({guide.name})" not in text:
                         error(path, f"must link to {guide.name}")
+                continue
+            if len(parts) == 3 and parts[1] == "images" and path.suffix.lower() in IMAGE_SUFFIXES:
+                # Screenshots and figures a guide shows, kept beside the area's guides.
                 continue
             if len(parts) != 2 or path.suffix != ".md":
                 error(path, "guides go at guides/<area>/<skill-name>.md")
