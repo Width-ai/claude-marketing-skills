@@ -4,7 +4,7 @@
 
 People now ask ChatGPT, Claude, Perplexity, Gemini, and Google AI Overviews the questions they used to type into a search box. When those tools answer, they quote and link a handful of sources. Generative engine optimization (GEO) is the work of becoming one of those sources.
 
-This framework turns that work into one command. Type *"/geo audit https://example.com"* in Claude Code and you get a scored report on how easily AI search can find, read, trust, and cite the site, plus a prioritized plan to fix what's holding it back. Behind that one command sit 15 specialist skills, 5 agents that work at the same time, and a set of Python tools that do the measuring. The `/geo` skill on this page is the front door to all of it.
+This claude framework turns that work into one command. Type *"/geo audit https://example.com"* in Claude Code or Claude Cowork and you get a scored report on how easily AI search can find, read, trust, and cite the site, plus a prioritized plan to fix what's holding it back. Behind that one command sit 15 specialist skills, 5 agents that work at the same time, and a set of Python tools that do the measuring. The `/geo` skill on this page is the front door to all of it.
 
 To automate the content side of GEO, read our free [Automated Content Generation Ebook](https://www.width.ai/automated-content-generation-ebook). It explains how an AI system that writes long-form content built to rank works, and how to plug it into the marketing tools you already use.
 
