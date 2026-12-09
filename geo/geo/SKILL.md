@@ -7,9 +7,10 @@ description: >
   AI crawler analysis, llms.txt generation, brand mention scanning, platform-specific
   optimization, schema markup, technical SEO, content quality (E-E-A-T), and
   client-ready GEO report generation, plus measured Google AI Overview gap analysis
-  through Claude in Chrome. Use when user says "geo", "seo", "audit",
-  "AI search", "AI visibility", "optimize", "citability", "llms.txt", "schema",
-  "brand mentions", "AI Overviews", "GEO report", or any URL for analysis.
+  through Claude in Chrome and content gaps from Google Search Console queries.
+  Use when user says "geo", "seo", "audit", "AI search", "AI visibility",
+  "optimize", "citability", "llms.txt", "schema", "brand mentions", "AI Overviews",
+  "Search Console gaps", "GEO report", or any URL for analysis.
 allowed-tools: Read, Grep, Glob, Bash, WebFetch, Write
 ---
 
@@ -35,6 +36,7 @@ allowed-tools: Read, Grep, Glob, Bash, WebFetch, Write
 | `/geo technical <url>` | Traditional technical SEO audit |
 | `/geo content <url>` | Content quality and E-E-A-T assessment |
 | `/geo overviews <url> [--rankings] [--sources]` | Search 5 queries per page in Google (in Chrome) and compare the AI Overviews with each page. `--rankings` also compares each page with Google's top 3 results, and `--sources` with the pages the AI Overviews link to, through Pumice.ai |
+| `/geo gaps <url> [--file <path>]` | Find the Search Console queries (last 12 months) the site gets impressions for but has no page about, and what to write for each. Uses a Search Console connector, Claude in Chrome, or an export file |
 | `/geo report <url>` | Generate client-ready GEO deliverable |
 | `/geo report-pdf <url>` | Generate professional PDF report with charts and scores |
 | `/geo quick <url>` | 60-second GEO visibility snapshot |
@@ -121,7 +123,7 @@ Adjust recommendations based on detected type. Local businesses need LocalBusine
 
 ---
 
-## Sub-Skills (15 Specialized Components)
+## Sub-Skills (16 Specialized Components)
 
 | # | Skill | Directory | Purpose |
 |---|-------|-----------|---------|
@@ -140,6 +142,7 @@ Adjust recommendations based on detected type. Local businesses need LocalBusine
 | 13 | geo-compare | `skills/geo-compare/` | Monthly delta tracking and progress reports |
 | 14 | geo-update | `skills/geo-update/` | Pull latest updates from upstream repository |
 | 15 | geo-ai-overviews | `skills/geo-ai-overviews/` | Measured Google AI Overview presence, citations, and per-page content gaps |
+| 16 | geo-query-gaps | `skills/geo-query-gaps/` | Search Console queries with impressions but no page about them, turned into pages to write |
 
 ---
 
@@ -172,6 +175,7 @@ All commands generate structured output:
 | `/geo technical` | `GEO-TECHNICAL-AUDIT.md` |
 | `/geo content` | `GEO-CONTENT-ANALYSIS.md` |
 | `/geo overviews` | `GEO-AI-OVERVIEWS.md` + work folder `geo-ai-overviews/<domain>/` |
+| `/geo gaps` | `GEO-QUERY-GAPS.md` + work folder `geo-query-gaps/<domain>/` |
 | `/geo report` | `GEO-CLIENT-REPORT.md` (presentation-ready) |
 | `/geo report-pdf` | `GEO-REPORT.pdf` (professional PDF with charts) |
 | `/geo quick` | Inline summary (no file) |
@@ -265,6 +269,9 @@ Bundled at `~/.claude/skills/geo/templates/`:
 
 # See what Google's AI Overviews say for each page, and what the pages are missing
 /geo overviews https://example.com
+
+# Find the searches you get impressions for but have no page about (Search Console, last 12 months)
+/geo gaps https://example.com
 
 # Generate a client-ready report
 /geo report https://example.com

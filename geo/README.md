@@ -4,7 +4,7 @@ Skills, agents, and Python scripts for generative engine optimization (GEO): mak
 
 **Belongs here:** skills about visibility in AI search and AI answers: citability, AI crawler access, llms.txt, brand mentions on the sites AI models cite, and structured data. Classic search research and Search Console work go in [seo](../seo/).
 
-This area works differently from the others. It's one connected toolkit, installed together by its own installer, with an orchestrator skill (`/geo`) that routes commands to 16 sub-skills and runs 5 agents in parallel for a full audit. 
+This area works differently from the others. It's one connected toolkit, installed together by its own installer, with an orchestrator skill (`/geo`) that routes commands to 17 sub-skills and runs 5 agents in parallel for a full audit. 
 
 ## Skills
 
@@ -21,6 +21,7 @@ This area works differently from the others. It's one connected toolkit, install
 | [geo-technical](skills/geo-technical/) | Technical SEO audit with AI-specific checks such as server-side rendering and AI crawler access. | [Guide](../guides/geo/geo-technical.md) |
 | [geo-content](skills/geo-content/) | Rates content quality on E-E-A-T (experience, expertise, authoritativeness, trust), depth, readability, and freshness. | [Guide](../guides/geo/geo-content.md) |
 | [geo-ai-overviews](skills/geo-ai-overviews/) | Searches 5 queries per page in Google through Claude in Chrome, captures each AI Overview and its sources, and lists what each page is missing and which sites Google cites instead. | [Guide](../guides/geo/geo-ai-overviews.md) |
+| [geo-query-gaps](skills/geo-query-gaps/) | Pulls 12 months of Google Search Console queries through a connector, Claude in Chrome, or an export, finds the searches the site gets impressions for but has no page about, and recommends the pages and sections to write. | [Guide](../guides/geo/geo-query-gaps.md) |
 | [geo-report](skills/geo-report/) | Turns the audit files into one client-ready report written for business owners. | [Guide](../guides/geo/geo-report.md) |
 | [geo-report-pdf](skills/geo-report-pdf/) | Converts the audit report into a styled PDF with pandoc and Chrome. | [Guide](../guides/geo/geo-report-pdf.md) |
 | [geo-prospect](skills/geo-prospect/) | A small CRM for GEO agency prospects, from lead to won or lost, with audit history and notes. | [Guide](../guides/geo/geo-prospect.md) |
@@ -77,6 +78,7 @@ Or from a clone: `cd claude-marketing-skills/geo` and run `./install-win.sh`.
 - Optional: Playwright, for screenshots and rendering checks
 - For PDF reports: pandoc and Google Chrome
 - For `/geo overviews` and `/geo audit --overviews`: Claude Code connected to Chrome with the [Claude in Chrome extension](https://code.claude.com/docs/en/chrome). Start Claude Code with `claude --chrome`
+- For `/geo gaps`: a Search Console connector (or Ahrefs with Search Console connected), or Claude Code connected to Chrome and signed in to Search Console, or a Performance report export you download yourself
 - For the `--rankings` and `--sources` options: a [Pumice.ai](https://www.pumice.ai) API key, set in your shell as `PUMICE_API_KEY`
 
 The installer copies `geo/` to `~/.claude/skills/geo/`, each sub-skill to `~/.claude/skills/<name>/`, the agents to `~/.claude/agents/`, and the scripts, schema templates, and report templates into `~/.claude/skills/geo/`. It creates a virtual environment at `~/.claude/skills/geo/.venv/`, installs `requirements.txt` into it, and points the scripts at it.
@@ -107,6 +109,7 @@ Run these in Claude Code:
 | `/geo technical <url>` | Technical SEO audit |
 | `/geo content <url>` | Content quality and E-E-A-T assessment |
 | `/geo overviews <url>` | Search 5 queries per page in Google and compare the AI Overviews with each page. Add `--rankings` to also compare each page with Google's top 3 results, or `--sources` with the pages the AI Overviews link to |
+| `/geo gaps <url>` | Find the Search Console queries you get impressions for but have no page about, and what to write for each |
 | `/geo report <url>` | Client-ready GEO report |
 | `/geo report-pdf` | PDF version of the audit report |
 | `/geo prospect <command>` | Manage prospects in the CRM |
@@ -138,7 +141,7 @@ The full method is in [docs/scoring-methodology.md](docs/scoring-methodology.md)
 ```
 geo/
 ├── geo/SKILL.md          The /geo orchestrator
-├── skills/               16 sub-skills, one SKILL.md each
+├── skills/               17 sub-skills, one SKILL.md each
 ├── agents/               5 agents for the full audit
 ├── scripts/              Python scripts (page fetching, citability scoring, brand scanning,
 │                         llms.txt, AI Overview tracking, Pumice.ai research, CRM

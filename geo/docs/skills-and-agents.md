@@ -172,6 +172,22 @@ See [commands-reference.md](commands-reference.md) for `/geo overviews`.
 
 ---
 
+### geo-query-gaps
+
+**Purpose:** Finds the searches a site gets Google impressions for but has no page about, from 12 months of Search Console data, and recommends the pages and sections to write.
+
+**Inputs:** A site URL, and Search Console data from a connector (or Ahrefs), from Claude in Chrome, or from an export file (`--file`).
+
+**Outputs:** `GEO-QUERY-GAPS.md`: the totals, the ranked pages to write with titles, questions to answer and internal links, quick fixes for pages Google already shows, and the topics left out. Work folder `geo-query-gaps/<domain>/`.
+
+**Method:** Leaves out branded and low-impression queries, groups the rest into topics by their shared words, and matches each topic with the page whose URL and title best match it, weighting rare words more. Each topic gets a status: `gap`, `partial`, `wrong_page`, `weak_page`, or `covered`. Claude then checks the top candidates with a `site:` search and by reading the closest pages, and drops topics outside the business. Read only in Search Console.
+
+**Dependencies:** `scripts/gsc_gaps.py` (loading, page list, topics, and numbers), `scripts/fetch_page.py` (page text and fallback page lists), and one data source: a Search Console connector, the Claude in Chrome browser tools, or an export file.
+
+See [commands-reference.md](commands-reference.md) for `/geo gaps`.
+
+---
+
 ### geo-report
 
 **Purpose:** Aggregates outputs from all audit sub-skills into a single client-facing deliverable written for business owners, not developers — technical findings are translated into business impact and dollar-value framing.
@@ -335,6 +351,7 @@ These five agents run simultaneously during a `/geo audit` to reduce total runti
 | `scripts/generate_pdf_report.py` | Generates a multi-page PDF from a JSON audit data file using ReportLab. Renders score gauges, bar charts, color-coded tables, and an action plan. Accepts the JSON file path as a CLI argument or via stdin. Requires `reportlab`. | geo-report-pdf |
 | `scripts/aio_tracker.py` | Keeps an AI Overview run resumable and computes its numbers. Commands: `init`, `validate` (numbers pages and queries), `next` (the next queries with Google search URLs), `status`, and `report` (writes `GEO-AI-OVERVIEWS.md` and `stats.json`, including ranking and cited-page numbers when `rankings/` or `sources.json` exists). Standard library only. | geo-ai-overviews |
 | `scripts/pumice_research.py` | For `--rankings` and `--sources`. Commands: `check` (confirms `PUMICE_API_KEY` is set without printing it); `rankings` (sends each query to Pumice.ai Universal Search, saves the Google results and the site's position, and reads the top 3 results from other sites with the Pumice.ai Smart Scraper); `sources` (reads the pages the captured AI Overviews link to with the Smart Scraper; `--count` only counts them); and `status`. Each URL is read once. `rankings` and `sources` are resumable and stop starting new calls after `--minutes`. Requires `requests`. | geo-ai-overviews |
+| `scripts/gsc_gaps.py` | Finds Search Console queries with no page behind them. Commands: `init`, `load` (reads a Performance report export as a CSV zip, CSV or Excel file in any language, or connector JSON: Search Analytics API rows, named rows, or Ahrefs `gsc-keywords`), `inventory` (lists pages from robots.txt sitemaps, sitemap indexes, a URL file, and the Search Console data, with optional titles), `analyze` (groups queries into topics, matches them with pages, and writes `clusters.json` and `summary.json`), and `status`. Standard library only. | geo-query-gaps |
 | `scripts/crm_dashboard.py` | Renders a rich terminal dashboard for the prospect CRM. Reads `~/.geo-prospects/prospects.json` and displays pipeline stages, MRR, and prospect detail views. Requires `rich`. | geo-prospect |
 
 ---

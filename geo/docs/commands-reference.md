@@ -18,6 +18,7 @@ This file documents every command in the `geo-seo-claude` skill bundle. Commands
 | `/geo brands <url>` | Scan brand mentions across AI-cited platforms |
 | `/geo platforms <url>` | Platform-specific readiness scores (AIO, ChatGPT, Perplexity, Gemini, Copilot) |
 | `/geo overviews <url>` | Search 5 queries per page in Google (Claude in Chrome) and compare the AI Overviews with each page |
+| `/geo gaps <url>` | Find the Search Console queries (last 12 months) the site gets impressions for but has no page about |
 
 **Diagnostics** — targeted technical and content checks
 
@@ -330,6 +331,50 @@ Writes `GEO-AI-OVERVIEWS.md`: summary numbers, the sites Google cites instead, a
 **When to use it**
 
 Use it to see whether Google's AI Overviews cite you or your competitors for the questions your pages should answer, and exactly what to add to each page. Plan on about 30 seconds per query: around two hours for 50 pages. `/geo audit <url> --overviews` runs it as the audit's last phase.
+
+---
+
+## /geo gaps
+
+Finds the searches the site already gets Google impressions for but has no page about, from Google Search Console's Performance report, and turns them into pages and sections to write.
+
+**Usage**
+
+```
+/geo gaps https://example.com
+/geo gaps https://example.com --file ~/Downloads/example.com-Performance-on-Search-2026-12-09.zip
+/geo gaps https://example.com --brand "Example,Example Co" --months 16
+```
+
+**What it does**
+
+- Gets the queries for the last 12 months: through a Search Console connector (queries with the page Google showed, up to 50,000 rows), Ahrefs' Search Console data, Claude in Chrome (opens the Performance report, picks Last 12 months, and downloads the export), or a file you provide.
+- Loads the export (CSV zip or Excel, in any Search Console language) or the connector's JSON, and leaves out branded and low-impression queries.
+- Lists the site's pages from its sitemaps and from the Search Console data.
+- Groups the queries into topics and matches each topic with the page whose URL and title best match it. Marks each topic as a gap, partly covered, shown on the wrong page, shown on a page that ranks beyond 10, or covered.
+- Checks the top candidates by hand: searches the site with `site:` for a page the word match missed, reads the closest pages, and drops topics outside the business.
+- Writes a recommendation for each confirmed gap: a new page or section, a working title, the questions to answer, the page type, internal links, and a priority.
+
+**Inputs**
+
+| Argument | Required | Description |
+|----------|----------|-------------|
+| `<url>` | Yes | The site |
+| `--file <path>` | No | Use a Performance report export you already have |
+| `--brand` | No | Brand names to leave out, comma-separated. Claude proposes them if you don't |
+| `--months N` | No | Months of data, up to 16 (default: 12) |
+| `--min-impressions N` | No | Ignore queries with fewer impressions (default: 10) |
+| `--top N` | No | Candidates reviewed by hand (default: 30) |
+
+**Requires** one of: a Search Console connector (or Ahrefs with Search Console connected), Claude Code connected to Chrome and signed in to Search Console, or an export file. It only reads Search Console and never changes anything there. Exports from the Search Console interface stop at 1,000 queries and don't link queries to pages; a connector has neither limit.
+
+**Output**
+
+Writes `GEO-QUERY-GAPS.md`: the numbers, the ranked pages to write, quick fixes for pages Google already shows, and the topics left out. Keeps a work folder, `geo-query-gaps/<domain>/`, with the raw data, the loaded queries, the page list, and every topic with its numbers (`clusters.json`). `scripts/gsc_gaps.py` computes every number.
+
+**When to use it**
+
+Use it to decide what to write next from demand Google has already shown you: searches where the site appears but has no page that answers them. Run it every few months, or after publishing a batch of pages, to see what's still missing.
 
 ---
 

@@ -30,7 +30,7 @@ Who it's for: business owners and in-house marketers who want to show up in AI a
 | | |
 |---|---|
 | **Area** | [GEO](../../geo/) |
-| **What's included** | 1 orchestrator, 16 sub-skills, 5 audit agents, 7 Python tools, a CRM web app, schema templates, and PDF report templates |
+| **What's included** | 1 orchestrator, 17 sub-skills, 5 audit agents, 8 Python tools, a CRM web app, schema templates, and PDF report templates |
 | **Works in** | Claude Code, after installing the GEO toolkit. The optional AI Overview check also needs Claude Code connected to Chrome, and its `--rankings` and `--sources` options a Pumice.ai API key |
 | **Use it by** | Typing `/geo <command> <url>`, such as `/geo audit https://example.com`, or asking about a site's AI search visibility |
 | **You provide** | A URL (or a domain, for the agency commands) |
@@ -90,7 +90,7 @@ The orchestrator then combines the five sections into one GEO Score:
 
 Add `--overviews` to the audit command (`/geo audit https://example.com --overviews`) and it then measures real results. With Claude Code connected to Chrome, it runs [geo-ai-overviews](geo-ai-overviews.md) on the same pages: 5 Google searches per page, with each AI Overview compared to its page. Use `--rankings` instead to also compare each page with Google's top 3 results for those searches, or `--sources` to compare it with the pages the AI Overviews link to, both through Pumice.ai. Those results are measured rather than judged, so they get their own section of the report and don't change the score.
 
-### Layer 3: Sixteen sub-skills
+### Layer 3: Seventeen sub-skills
 
 The sub-skills are the specialists. The agents call them during an audit, and you can call any of them on its own.
 
@@ -111,6 +111,7 @@ The sub-skills are the specialists. The agents call them during an audit, and yo
 | `/geo llmstxt` | [geo-llmstxt](geo-llmstxt.md) | A check of your llms.txt, or a new one ready to deploy |
 | `/geo brands` | [geo-brand-mentions](geo-brand-mentions.md) | Your presence on YouTube, Reddit, Wikipedia, LinkedIn, and other sources AI tools lean on |
 | `/geo platforms` | [geo-platform-optimizer](geo-platform-optimizer.md) | A readiness score and fixes for each AI search platform |
+| `/geo gaps` | [geo-query-gaps](geo-query-gaps.md) | The searches you get Google impressions for but have no page about, from 12 months of Search Console data, with the pages and sections to write |
 | `/geo overviews` | [geo-ai-overviews](geo-ai-overviews.md) | The real Google AI Overviews for 5 queries per page, the sites they cite, and what each page is missing. With `--rankings` or `--sources`, also what the pages ranking in Google's top 3, or the pages the AI Overviews link to, have that yours don't |
 
 **Strengthen the foundations**
