@@ -4,7 +4,7 @@ Skills, agents, and Python scripts for generative engine optimization (GEO): mak
 
 **Belongs here:** skills about visibility in AI search and AI answers: citability, AI crawler access, llms.txt, brand mentions on the sites AI models cite, and structured data. Classic search research and Search Console work go in [seo](../seo/).
 
-This area works differently from the others. It's one connected toolkit, installed together by its own installer, with an orchestrator skill (`/geo`) that routes commands to 15 sub-skills and runs 5 agents in parallel for a full audit. 
+This area works differently from the others. It's one connected toolkit, installed together by its own installer, with an orchestrator skill (`/geo`) that routes commands to 16 sub-skills and runs 5 agents in parallel for a full audit. 
 
 ## Skills
 
@@ -20,6 +20,7 @@ This area works differently from the others. It's one connected toolkit, install
 | [geo-schema](skills/geo-schema/) | Finds, checks, and writes Schema.org structured data (JSON-LD), with ready-to-paste code. | [Guide](../guides/geo/geo-schema.md) |
 | [geo-technical](skills/geo-technical/) | Technical SEO audit with AI-specific checks such as server-side rendering and AI crawler access. | [Guide](../guides/geo/geo-technical.md) |
 | [geo-content](skills/geo-content/) | Rates content quality on E-E-A-T (experience, expertise, authoritativeness, trust), depth, readability, and freshness. | [Guide](../guides/geo/geo-content.md) |
+| [geo-ai-overviews](skills/geo-ai-overviews/) | Searches 5 queries per page in Google through Claude in Chrome, captures each AI Overview and its sources, and lists what each page is missing and which sites Google cites instead. | [Guide](../guides/geo/geo-ai-overviews.md) |
 | [geo-report](skills/geo-report/) | Turns the audit files into one client-ready report written for business owners. | [Guide](../guides/geo/geo-report.md) |
 | [geo-report-pdf](skills/geo-report-pdf/) | Converts the audit report into a styled PDF with pandoc and Chrome. | [Guide](../guides/geo/geo-report-pdf.md) |
 | [geo-prospect](skills/geo-prospect/) | A small CRM for GEO agency prospects, from lead to won or lost, with audit history and notes. | [Guide](../guides/geo/geo-prospect.md) |
@@ -75,6 +76,8 @@ Or from a clone: `cd claude-marketing-skills/geo` and run `./install-win.sh`.
 - Optional: [uv](https://docs.astral.sh/uv/), which makes the install faster
 - Optional: Playwright, for screenshots and rendering checks
 - For PDF reports: pandoc and Google Chrome
+- For `/geo overviews` and `/geo audit --overviews`: Claude Code connected to Chrome with the [Claude in Chrome extension](https://code.claude.com/docs/en/chrome). Start Claude Code with `claude --chrome`
+- For the `--rankings` and `--sources` options: a [Pumice.ai](https://www.pumice.ai) API key, set in your shell as `PUMICE_API_KEY`
 
 The installer copies `geo/` to `~/.claude/skills/geo/`, each sub-skill to `~/.claude/skills/<name>/`, the agents to `~/.claude/agents/`, and the scripts, schema templates, and report templates into `~/.claude/skills/geo/`. It creates a virtual environment at `~/.claude/skills/geo/.venv/`, installs `requirements.txt` into it, and points the scripts at it.
 
@@ -92,7 +95,7 @@ Run these in Claude Code:
 
 | Command | What it does |
 |---|---|
-| `/geo audit <url>` | Full GEO and SEO audit with parallel agents |
+| `/geo audit <url>` | Full GEO and SEO audit with parallel agents. Add `--overviews` to also check Google AI Overviews for each page. `--rankings` and `--sources` add competitor comparisons (see below) |
 | `/geo quick <url>` | Quick GEO visibility snapshot, shown in the chat |
 | `/geo page <url>` | Deep analysis of one page |
 | `/geo citability <url>` | Score content for AI citation readiness |
@@ -103,6 +106,7 @@ Run these in Claude Code:
 | `/geo schema <url>` | Structured data check and generation |
 | `/geo technical <url>` | Technical SEO audit |
 | `/geo content <url>` | Content quality and E-E-A-T assessment |
+| `/geo overviews <url>` | Search 5 queries per page in Google and compare the AI Overviews with each page. Add `--rankings` to also compare each page with Google's top 3 results, or `--sources` with the pages the AI Overviews link to |
 | `/geo report <url>` | Client-ready GEO report |
 | `/geo report-pdf` | PDF version of the audit report |
 | `/geo prospect <command>` | Manage prospects in the CRM |
@@ -116,6 +120,7 @@ Run these in Claude Code:
 2. **Parallel analysis:** launches the 5 agents at once: AI visibility, platform analysis, technical, content, and schema.
 3. **Synthesis:** combines their scores into a GEO Score from 0 to 100.
 4. **Report:** writes `GEO-AUDIT-REPORT.md` with the score, findings by severity, quick wins, and an action plan.
+5. **AI Overview check (optional):** with `--overviews` and Claude Code connected to Chrome, searches 5 queries per page in Google, compares each AI Overview with its page, and adds the measured results to the report. With `--rankings`, it also gets Google's top 3 results for each query from Pumice.ai, reads those pages, and lists what they have that your page doesn't. With `--sources`, it reads the pages the AI Overviews link to and does the same. It doesn't change the score.
 
 | Category | Weight |
 |---|---|
@@ -133,10 +138,11 @@ The full method is in [docs/scoring-methodology.md](docs/scoring-methodology.md)
 ```
 geo/
 ├── geo/SKILL.md          The /geo orchestrator
-├── skills/               15 sub-skills, one SKILL.md each
+├── skills/               16 sub-skills, one SKILL.md each
 ├── agents/               5 agents for the full audit
 ├── scripts/              Python scripts (page fetching, citability scoring, brand scanning,
-│                         llms.txt, CRM dashboard) and a Flask CRM web app
+│                         llms.txt, AI Overview tracking, Pumice.ai research, CRM
+│                         dashboard) and a Flask CRM web app
 ├── schema/               JSON-LD templates by business type
 ├── templates/            HTML and CSS for the PDF report
 ├── white-label/          Agency branding settings

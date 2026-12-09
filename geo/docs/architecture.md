@@ -59,6 +59,7 @@ When you run `/geo audit https://example.com`:
    - Schema Markup (detection, validation, generation)
 3. **Synthesis** — Aggregates scores, generates composite GEO Score (0-100)
 4. **Report** — Outputs prioritized action plan with quick wins
+5. **AI Overview Measurement** (only with `--overviews`, `--rankings` or `--sources`; needs Claude Code connected to Chrome) — Runs geo-ai-overviews on the same pages: 5 Google searches per page, each AI Overview compared with its page. With `--rankings`, also compares each page with Google's top 3 results from Pumice.ai; with `--sources`, with the pages the AI Overviews link to. Adds a measured section to the report without changing the score
 
 ### Data Storage
 

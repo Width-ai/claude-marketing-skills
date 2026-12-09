@@ -21,7 +21,7 @@
 | **Works in** | Claude Code, after installing the GEO toolkit |
 | **Use it by** | `/geo report <url>` |
 | **You provide** | The URL. It reads the audit files already in the folder, and runs what's missing. |
-| **You get** | `GEO-CLIENT-REPORT.md`: executive summary, GEO readiness score, AI visibility dashboard, crawler access, brand authority, citability, technical health, schema status, an action plan with effort and impact, and a glossary |
+| **You get** | `GEO-CLIENT-REPORT.md`: executive summary, GEO readiness score, AI visibility dashboard, crawler access, brand authority, citability, technical health, schema status, an action plan with effort and impact, and a glossary. If `GEO-AI-OVERVIEWS.md` is in the folder, also what Google's AI Overviews say about your topics and, from a `--sources` or `--rankings` run, what the pages Google draws on or ranks have that yours don't |
 | **Tools it uses** | Web fetch, Bash, and file writing |
 | **Version** | From geo-seo-claude, commit 989cae0 |
 
@@ -31,7 +31,7 @@
 
 ### Step 1: Collect the findings
 
-Reads the platform, schema, technical, and content reports, and the llms.txt and brand mention reports if present.
+Reads the platform, schema, technical, and content reports, and the llms.txt, brand mention, and AI Overview reports if present. The AI Overview numbers, including the top 3 rankings from a `--rankings` run, are copied exactly as measured, and gaps from `--sources` and `--rankings` runs are added to the content gaps.
 
 ### Step 2: Translate
 

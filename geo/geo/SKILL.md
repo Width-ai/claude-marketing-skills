@@ -6,9 +6,10 @@ description: >
   traditional SEO foundations. Performs full GEO audits, citability scoring,
   AI crawler analysis, llms.txt generation, brand mention scanning, platform-specific
   optimization, schema markup, technical SEO, content quality (E-E-A-T), and
-  client-ready GEO report generation. Use when user says "geo", "seo", "audit",
+  client-ready GEO report generation, plus measured Google AI Overview gap analysis
+  through Claude in Chrome. Use when user says "geo", "seo", "audit",
   "AI search", "AI visibility", "optimize", "citability", "llms.txt", "schema",
-  "brand mentions", "GEO report", or any URL for analysis.
+  "brand mentions", "AI Overviews", "GEO report", or any URL for analysis.
 allowed-tools: Read, Grep, Glob, Bash, WebFetch, Write
 ---
 
@@ -23,7 +24,7 @@ allowed-tools: Read, Grep, Glob, Bash, WebFetch, Write
 
 | Command | What It Does |
 |---------|-------------|
-| `/geo audit <url>` | Full GEO + SEO audit with parallel subagents |
+| `/geo audit <url> [--overviews] [--rankings] [--sources]` | Full GEO + SEO audit with parallel subagents. `--overviews` adds the measured Google AI Overview check (needs Chrome). `--rankings` also compares each page with Google's top 3 results, and `--sources` with the pages the AI Overviews link to, both through Pumice.ai (need `PUMICE_API_KEY`). Either one turns on `--overviews` |
 | `/geo page <url>` | Deep single-page GEO analysis |
 | `/geo citability <url>` | Score content for AI citation readiness |
 | `/geo crawlers <url>` | Check AI crawler access (robots.txt analysis) |
@@ -33,6 +34,7 @@ allowed-tools: Read, Grep, Glob, Bash, WebFetch, Write
 | `/geo schema <url>` | Detect, validate, and generate structured data |
 | `/geo technical <url>` | Traditional technical SEO audit |
 | `/geo content <url>` | Content quality and E-E-A-T assessment |
+| `/geo overviews <url> [--rankings] [--sources]` | Search 5 queries per page in Google (in Chrome) and compare the AI Overviews with each page. `--rankings` also compares each page with Google's top 3 results, and `--sources` with the pages the AI Overviews link to, through Pumice.ai |
 | `/geo report <url>` | Generate client-ready GEO deliverable |
 | `/geo report-pdf <url>` | Generate professional PDF report with charts and scores |
 | `/geo quick <url>` | 60-second GEO visibility snapshot |
@@ -86,6 +88,9 @@ Launch these 5 subagents simultaneously:
 3. Generate prioritized action plan
 4. Output client-ready report
 
+**Phase 4: AI Overview Measurement (Optional: only with `--overviews`)**
+Skip this phase unless the user added `--overviews`, `--rankings` or `--sources` to the command (`--rankings` and `--sources` turn on `--overviews`, and the skill then runs those optional Pumice.ai steps too). With the flag, after `GEO-AUDIT-REPORT.md` is written, run the geo-ai-overviews skill (`skills/geo-ai-overviews/`) on the pages from Phase 1. It writes 5 search queries per page, searches them in Google through Claude in Chrome, and compares each AI Overview with its page. Run it here, not in a subagent, because it may need to stop and ask the user to solve a CAPTCHA. Fill in the report's "AI Overview Gaps (measured)" section when it finishes. The results are measured, so they never change the GEO Score. If Claude Code isn't connected to Chrome, don't search Google another way: note in that section that the check didn't run and that `/geo overviews <url>` runs it later.
+
 ### Scoring Methodology
 
 | Category | Weight | Measured By |
@@ -116,7 +121,7 @@ Adjust recommendations based on detected type. Local businesses need LocalBusine
 
 ---
 
-## Sub-Skills (14 Specialized Components)
+## Sub-Skills (15 Specialized Components)
 
 | # | Skill | Directory | Purpose |
 |---|-------|-----------|---------|
@@ -134,6 +139,7 @@ Adjust recommendations based on detected type. Local businesses need LocalBusine
 | 12 | geo-proposal | `skills/geo-proposal/` | Auto-generate client proposals from audit data |
 | 13 | geo-compare | `skills/geo-compare/` | Monthly delta tracking and progress reports |
 | 14 | geo-update | `skills/geo-update/` | Pull latest updates from upstream repository |
+| 15 | geo-ai-overviews | `skills/geo-ai-overviews/` | Measured Google AI Overview presence, citations, and per-page content gaps |
 
 ---
 
@@ -165,6 +171,7 @@ All commands generate structured output:
 | `/geo schema` | `GEO-SCHEMA-REPORT.md` + generated JSON-LD |
 | `/geo technical` | `GEO-TECHNICAL-AUDIT.md` |
 | `/geo content` | `GEO-CONTENT-ANALYSIS.md` |
+| `/geo overviews` | `GEO-AI-OVERVIEWS.md` + work folder `geo-ai-overviews/<domain>/` |
 | `/geo report` | `GEO-CLIENT-REPORT.md` (presentation-ready) |
 | `/geo report-pdf` | `GEO-REPORT.pdf` (professional PDF with charts) |
 | `/geo quick` | Inline summary (no file) |
@@ -225,6 +232,7 @@ Bundled at `~/.claude/skills/geo/templates/`:
 - **Rate limiting:** 1-second delay between requests, max 5 concurrent
 - **Robots.txt:** Always respect, always check
 - **Duplicate detection:** Skip pages with >80% content similarity
+- **AI Overview searches:** One Google search at a time in one Chrome tab, 10 to 20 seconds apart, at most 250 per run; stop at a CAPTCHA and let the user solve it
 
 ---
 
@@ -233,6 +241,15 @@ Bundled at `~/.claude/skills/geo/templates/`:
 ```
 # Full GEO audit of a website
 /geo audit https://example.com
+
+# Full audit plus the measured AI Overview check (needs Claude Code connected to Chrome)
+/geo audit https://example.com --overviews
+
+# Same, plus a comparison with Google's top 3 results from Pumice.ai (needs PUMICE_API_KEY)
+/geo audit https://example.com --rankings
+
+# Same, plus a comparison with the pages the AI Overviews link to, read with Pumice.ai
+/geo audit https://example.com --sources
 
 # Check if AI bots can see your site
 /geo crawlers https://example.com
@@ -245,6 +262,9 @@ Bundled at `~/.claude/skills/geo/templates/`:
 
 # Get a 60-second visibility snapshot
 /geo quick https://example.com
+
+# See what Google's AI Overviews say for each page, and what the pages are missing
+/geo overviews https://example.com
 
 # Generate a client-ready report
 /geo report https://example.com

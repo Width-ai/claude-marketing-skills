@@ -18,6 +18,7 @@ We used this skill framework to go from 0 to 209 AI citations in 90 days.
 ## What it's used for
 
 - **See where you stand in AI search.** One audit scores the site from 0 to 100 across the six things that decide whether AI tools cite you, and ranks the fixes by impact.
+- **Check what Google's AI Overviews actually say.** Search the questions each page should answer, see whether the AI Overview cites you or someone else, and get a list of what each page is missing. Add `--rankings` or `--sources` to also compare each page with the pages that rank in Google's top 3, or with the pages the AI Overviews link to.
 - **Fix one problem at a time.** Run a single check (AI crawler access, citability, llms.txt, schema, technical SEO, content quality, brand mentions, or platform readiness) when you already know where to look.
 - **Ship the fixes, not just the findings.** The toolkit writes a ready-to-deploy llms.txt, paste-in JSON-LD structured data, a recommended robots.txt, and rewrites for passages AI tools skip over.
 - **Run GEO as a service.** Agencies get client reports and PDFs, a prospect pipeline, proposals with packages and pricing, and monthly progress reports that show score changes over time.
@@ -29,8 +30,8 @@ Who it's for: business owners and in-house marketers who want to show up in AI a
 | | |
 |---|---|
 | **Area** | [GEO](../../geo/) |
-| **What's included** | 1 orchestrator, 15 sub-skills, 5 audit agents, 5 Python tools, a CRM web app, schema templates, and PDF report templates |
-| **Works in** | Claude Code, after installing the GEO toolkit |
+| **What's included** | 1 orchestrator, 16 sub-skills, 5 audit agents, 7 Python tools, a CRM web app, schema templates, and PDF report templates |
+| **Works in** | Claude Code, after installing the GEO toolkit. The optional AI Overview check also needs Claude Code connected to Chrome, and its `--rankings` and `--sources` options a Pumice.ai API key |
 | **Use it by** | Typing `/geo <command> <url>`, such as `/geo audit https://example.com`, or asking about a site's AI search visibility |
 | **You provide** | A URL (or a domain, for the agency commands) |
 | **You get** | A Markdown report for the command you ran, plus deploy-ready files where a fix calls for them |
@@ -56,6 +57,8 @@ flowchart TD
     B -- "single check" --> E["One sub-skill"]
     E --> F["Focused report<br/>and fix files"]
     D --> G["Agency layer: report, PDF,<br/>proposal, monthly compare"]
+    D -.->|"optional: --overviews"| H["AI Overview check in Chrome:<br/>5 Google searches per page"]
+    H --> G
 ```
 
 ### Layer 1: The orchestrator
@@ -85,7 +88,9 @@ The orchestrator then combines the five sections into one GEO Score:
 | Structured data | 10% |
 | Platform optimization | 10% |
 
-### Layer 3: Fifteen sub-skills
+Add `--overviews` to the audit command (`/geo audit https://example.com --overviews`) and it then measures real results. With Claude Code connected to Chrome, it runs [geo-ai-overviews](geo-ai-overviews.md) on the same pages: 5 Google searches per page, with each AI Overview compared to its page. Use `--rankings` instead to also compare each page with Google's top 3 results for those searches, or `--sources` to compare it with the pages the AI Overviews link to, both through Pumice.ai. Those results are measured rather than judged, so they get their own section of the report and don't change the score.
+
+### Layer 3: Sixteen sub-skills
 
 The sub-skills are the specialists. The agents call them during an audit, and you can call any of them on its own.
 
@@ -106,6 +111,7 @@ The sub-skills are the specialists. The agents call them during an audit, and yo
 | `/geo llmstxt` | [geo-llmstxt](geo-llmstxt.md) | A check of your llms.txt, or a new one ready to deploy |
 | `/geo brands` | [geo-brand-mentions](geo-brand-mentions.md) | Your presence on YouTube, Reddit, Wikipedia, LinkedIn, and other sources AI tools lean on |
 | `/geo platforms` | [geo-platform-optimizer](geo-platform-optimizer.md) | A readiness score and fixes for each AI search platform |
+| `/geo overviews` | [geo-ai-overviews](geo-ai-overviews.md) | The real Google AI Overviews for 5 queries per page, the sites they cite, and what each page is missing. With `--rankings` or `--sources`, also what the pages ranking in Google's top 3, or the pages the AI Overviews link to, have that yours don't |
 
 **Strengthen the foundations**
 
@@ -141,12 +147,14 @@ The skills don't guess at measurements. They run the toolkit's own tools and rea
 | Citability scorer | Scores each passage on a page for how likely an AI tool is to quote it |
 | Brand scanner | Looks for the brand across the platforms AI models cite most |
 | llms.txt generator | Builds an llms.txt file from a crawl of the site |
+| AI Overview tracker | Keeps a long AI Overview run resumable and computes its numbers: how often Google shows an AI Overview, how often it cites you, and who it cites instead |
+| Pumice.ai research | With `--rankings`: gets Google's results for each search from Pumice.ai Universal Search and reads the top 3 pages with the Pumice.ai Smart Scraper. With `--sources`: reads the pages the AI Overviews link to |
 | CRM dashboard and web app | Shows the agency pipeline in the terminal or in a browser at `localhost:5050` |
 | Schema templates | JSON-LD starting points for each business type |
 | Report templates | The HTML and CSS that control how the PDF looks; edit them to match your brand |
 | White-label settings | One config file for an agency's name, contact details, and colors, ready to feed into your own report generator |
 
-It also crawls politely: at most 50 pages per audit, one request per second, no more than 5 at once, and robots.txt always respected.
+It also crawls politely: at most 50 pages per audit, one request per second, no more than 5 at once, and robots.txt always respected. AI Overview searches run one at a time in your own Chrome, 10 to 20 seconds apart.
 
 ### Where your files go
 
@@ -216,6 +224,7 @@ Tips for better results:
 |---|---|
 | `/geo` isn't recognized | The toolkit isn't installed, or Claude Code was open during the install. Run the installer, then restart Claude Code. |
 | A script fails with "Required packages not installed" | The toolkit's Python environment is missing or broken. Run the installer again; it rebuilds `~/.claude/skills/geo/.venv/`. |
-| A full audit takes a long time | It fetches up to 50 pages with a pause between requests, and runs 5 agents. Use `/geo quick` or a single command for a faster answer. |
+| A full audit takes a long time | It fetches up to 50 pages with a pause between requests and runs 5 agents. With `--overviews`, it then searches up to 250 queries for the AI Overview check, which can take a couple of hours. Use `/geo quick` or a single command for a faster answer. |
+| The AI Overview section says the check didn't run | Claude Code isn't connected to Chrome. Restart it with `claude --chrome` or run `/chrome`, then run `/geo overviews <url>`. |
 | The business type is wrong | Tell Claude the right type before the audit, such as "this is a local business"; recommendations depend on it. |
 | `/geo report-pdf` fails | pandoc or Google Chrome isn't installed. Install both, then run it again. |

@@ -22,6 +22,7 @@ This skill aggregates outputs from all GEO audit skills into a single, professio
    - `geo-content` -> GEO-CONTENT-ANALYSIS.md
    - (Optional) `geo-llmstxt` -> llms.txt assessment
    - (Optional) `geo-brand-mentions` -> brand authority data
+   - (Optional) `geo-ai-overviews` -> GEO-AI-OVERVIEWS.md (measured AI Overview results)
 2. Collect all scores and findings
 3. Calculate the composite GEO Readiness Score
 4. Generate the client report using the template below
@@ -319,7 +320,37 @@ If competitor URLs were analyzed alongside the primary domain:
 [Specific areas where competitors have an advantage, with actions to close the gap]
 ```
 
-### Section 12: Appendix
+### Section 12: What Google's AI Overviews Say (if GEO-AI-OVERVIEWS.md exists)
+
+These are measured results, not scores. Copy the numbers from GEO-AI-OVERVIEWS.md exactly.
+
+```markdown
+## What Google's AI Overviews Say About Your Topics
+
+We searched [X] questions your pages should answer. Google showed an AI Overview for [Y] of them and cited your site in [Z].
+
+| Site Google cites instead | AI Overviews citing it |
+|---|---|
+| [domain] | [n] |
+
+### Biggest Content Gaps
+1. **[Page]:** Google's AI Overviews cover [missing point]; your page doesn't. [Suggested addition]
+2. **[Page]:** [Only if the run read the pages the AI Overviews link to:] the pages Google draws on have [gap]; your page doesn't. [Suggested addition]
+
+[Only if GEO-AI-OVERVIEWS.md has ranking results:]
+### Who Ranks in Google's Top 3
+Your site ranks in the top 3 for [N] of these questions and in the top 10 for [M].
+
+| Site ranking top 3 | Questions it ranks for |
+|---|---|
+| [domain] | [n] |
+
+1. **[Page]:** the top-ranking pages have [gap]; your page doesn't. [Suggested addition]
+```
+
+**Translate for the client**: the sites in the table are who AI search treats as the authority on these questions today. Each gap is information Google already wants to show, and the page could supply it. The ranking gaps show what the pages Google ranks highest offer that the client's page doesn't.
+
+### Section 13: Appendix
 
 ```markdown
 ## Appendix

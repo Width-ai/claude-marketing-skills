@@ -156,6 +156,22 @@ See [commands-reference.md](commands-reference.md) for `/geo content`.
 
 ---
 
+### geo-ai-overviews
+
+**Purpose:** Measures how a site shows up in Google AI Overviews and what its pages are missing. The only skill in the toolkit that measures real AI answers rather than scoring readiness.
+
+**Inputs:** A site URL (or a page URL with `--page`), or the page list from `/geo audit --overviews`. Needs Claude Code connected to Chrome.
+
+**Outputs:** `GEO-AI-OVERVIEWS.md`: queries searched, the share with an AI Overview, citations of the site and of each page, the sites Google cites instead, and per-page covered and missing points with recommendations. Work folder `geo-ai-overviews/<domain>/` for resuming.
+
+**Method:** 5 queries per page, up to 50 pages, searched one at a time in Chrome with 10 to 20 seconds between searches. Stops at a CAPTCHA for the user to solve. Results are measured, so they don't change the GEO Score. With `--rankings`, each query also goes to Pumice.ai Universal Search, the top 3 results from other sites are read with the Pumice.ai Smart Scraper, and each page gets a list of what those pages have that it doesn't. With `--sources`, the pages the AI Overviews link to are read with the Smart Scraper and compared the same way.
+
+**Dependencies:** `scripts/aio_tracker.py` (progress and counting), `scripts/fetch_page.py` (page lists and page text), the Claude in Chrome browser tools. With `--rankings` or `--sources`: `scripts/pumice_research.py` and a Pumice.ai API key in `PUMICE_API_KEY`.
+
+See [commands-reference.md](commands-reference.md) for `/geo overviews`.
+
+---
+
 ### geo-report
 
 **Purpose:** Aggregates outputs from all audit sub-skills into a single client-facing deliverable written for business owners, not developers — technical findings are translated into business impact and dollar-value framing.
@@ -317,6 +333,8 @@ These five agents run simultaneously during a `/geo audit` to reduce total runti
 | `scripts/brand_scanner.py` | Checks brand presence across AI-cited platforms (YouTube, Reddit, Wikipedia, LinkedIn). Provides per-platform check functions and instructions for WebFetch-based verification. Requires `requests` and `beautifulsoup4`. | geo-brand-mentions |
 | `scripts/llmstxt_generator.py` | Validates an existing `llms.txt` against the spec (H1 title, blockquote description, H2 sections, absolute URLs, descriptions) and generates a new file from site crawl data. | geo-llmstxt |
 | `scripts/generate_pdf_report.py` | Generates a multi-page PDF from a JSON audit data file using ReportLab. Renders score gauges, bar charts, color-coded tables, and an action plan. Accepts the JSON file path as a CLI argument or via stdin. Requires `reportlab`. | geo-report-pdf |
+| `scripts/aio_tracker.py` | Keeps an AI Overview run resumable and computes its numbers. Commands: `init`, `validate` (numbers pages and queries), `next` (the next queries with Google search URLs), `status`, and `report` (writes `GEO-AI-OVERVIEWS.md` and `stats.json`, including ranking and cited-page numbers when `rankings/` or `sources.json` exists). Standard library only. | geo-ai-overviews |
+| `scripts/pumice_research.py` | For `--rankings` and `--sources`. Commands: `check` (confirms `PUMICE_API_KEY` is set without printing it); `rankings` (sends each query to Pumice.ai Universal Search, saves the Google results and the site's position, and reads the top 3 results from other sites with the Pumice.ai Smart Scraper); `sources` (reads the pages the captured AI Overviews link to with the Smart Scraper; `--count` only counts them); and `status`. Each URL is read once. `rankings` and `sources` are resumable and stop starting new calls after `--minutes`. Requires `requests`. | geo-ai-overviews |
 | `scripts/crm_dashboard.py` | Renders a rich terminal dashboard for the prospect CRM. Reads `~/.geo-prospects/prospects.json` and displays pipeline stages, MRR, and prospect detail views. Requires `rich`. | geo-prospect |
 
 ---

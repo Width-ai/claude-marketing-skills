@@ -146,6 +146,19 @@ GEO_Score = (Citability * 0.25) + (Brand * 0.20) + (EEAT * 0.20) + (Technical * 
 | 40-59 | Poor | Weak GEO signals; AI systems may struggle to cite or recommend |
 | 0-39 | Critical | Minimal GEO optimization; site is largely invisible to AI systems |
 
+### Phase 4: AI Overview Measurement (optional, only with `--overviews`, `--rankings` or `--sources`)
+
+Run this phase only when the user adds `--overviews` to the command (`/geo audit <url> --overviews`). Without the flag, skip it and leave the "AI Overview Gaps (measured)" section out of the report. `--rankings` and `--sources` turn this phase on too and run the skill's optional Pumice.ai steps: `--rankings` compares each page with Google's top 3 results for its queries, and `--sources` with the pages the AI Overviews link to.
+
+The scored audit judges readiness. This phase measures real results. Run the geo-ai-overviews skill (`skills/geo-ai-overviews/SKILL.md`) on the pages from Step 2. It writes 5 search queries per page, searches them in Google through Claude in Chrome, captures each AI Overview and its sources, and compares them with the page.
+
+- Run it in this session, not in a subagent: it may need to stop and ask the user to solve a CAPTCHA.
+- Write `GEO-AUDIT-REPORT.md` first, so the scored audit is ready while the searches run. Tell the user the report is ready and that the AI Overview check is starting, with the number of queries and the rough time (about 30 seconds per query).
+- When it finishes, fill in the "AI Overview Gaps (measured)" section of the report, and add its biggest content gaps to the Quick Wins or the 30-Day Action Plan where they fit.
+- If Claude Code isn't connected to Chrome, don't search Google another way. Fill the section with a short note: the check didn't run, and `/geo overviews <url>` runs it once Chrome is connected (`claude --chrome` or `/chrome`).
+- With `--rankings` or `--sources`, the skill needs a Pumice.ai API key in `PUMICE_API_KEY`. If it isn't set, run the AI Overview check without those steps and say so in the section.
+- The results are measured, so they never change the GEO Score.
+
 ---
 
 ## Issue Severity Classification
@@ -257,6 +270,12 @@ Generate a file called `GEO-AUDIT-REPORT.md` with the following structure:
 
 ### Platform Optimization ([X]/100)
 [Presence on YouTube, Reddit, Wikipedia, etc.]
+
+---
+
+## AI Overview Gaps (measured)
+
+[Only when the audit ran with --overviews, --rankings or --sources; otherwise leave this section out. Filled in by Phase 4: queries searched, the share with an AI Overview, how many cite the site, the sites cited instead, and the biggest page gaps. With --sources, also what the pages the AI Overviews link to have that its pages don't. With --rankings, also where the site ranks and what the top 3 ranking pages have that its pages don't. Full results in GEO-AI-OVERVIEWS.md. Not part of the GEO Score.]
 
 ---
 

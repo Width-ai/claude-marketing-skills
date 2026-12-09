@@ -10,13 +10,14 @@ This file documents every command in the `geo-seo-claude` skill bundle. Commands
 
 | Command | Description |
 |---------|-------------|
-| `/geo audit <url>` | Full GEO + SEO audit with parallel subagents |
+| `/geo audit <url> [--overviews]` | Full GEO + SEO audit with parallel subagents; `--overviews` adds the measured AI Overview check |
 | `/geo quick <url>` | 60-second GEO visibility snapshot |
 | `/geo citability <url>` | Score a single page for AI citation readiness |
 | `/geo crawlers <url>` | Check AI crawler access via robots.txt and meta tags |
 | `/geo llmstxt <url>` | Analyze an existing llms.txt or generate one from scratch |
 | `/geo brands <url>` | Scan brand mentions across AI-cited platforms |
 | `/geo platforms <url>` | Platform-specific readiness scores (AIO, ChatGPT, Perplexity, Gemini, Copilot) |
+| `/geo overviews <url>` | Search 5 queries per page in Google (Claude in Chrome) and compare the AI Overviews with each page |
 
 **Diagnostics** — targeted technical and content checks
 
@@ -60,12 +61,18 @@ Performs a comprehensive GEO + SEO audit of a website using five parallel subage
 - Phase 3 (sequential): aggregates subagent scores into a weighted composite GEO Score (0–100). See [scoring-methodology.md](scoring-methodology.md) for the weighting formula.
 - Classifies every issue by severity: Critical, High, Medium, or Low.
 - Produces a 30-day action plan with weekly themes.
+- With `--overviews`: Phase 4 searches 5 queries per page in Google through Claude in Chrome and adds a measured "AI Overview Gaps" section. It doesn't change the score.
+- With `--rankings`: Phase 4 runs as with `--overviews`, and also compares each page with Google's top 3 results for its queries, from Pumice.ai.
+- With `--sources`: Phase 4 runs as with `--overviews`, and also compares each page with the pages its AI Overviews link to, read with Pumice.ai.
 
 **Inputs**
 
 | Argument | Required | Description |
 |----------|----------|-------------|
 | `<url>` | Yes | Homepage URL of the site to audit |
+| `--overviews` | No | After the audit, run the measured Google AI Overview check (`/geo overviews`) on the same pages. Needs Claude Code connected to Chrome |
+| `--rankings` | No | Same as `--overviews`, plus the comparison with Google's top 3 results for each query. Needs a Pumice.ai API key in `PUMICE_API_KEY` |
+| `--sources` | No | Same as `--overviews`, plus the comparison with the pages the AI Overviews link to. Needs a Pumice.ai API key in `PUMICE_API_KEY` |
 
 **Output**
 
@@ -279,6 +286,53 @@ Use this when you need to know which specific AI platforms a site is underperfor
 
 ---
 
+## /geo overviews
+
+Measures how the site actually shows up in Google AI Overviews. Other commands score readiness; this one searches real queries and compares what Google's AI Overview says with each page.
+
+**Usage**
+
+```
+/geo overviews https://example.com
+/geo overviews https://example.com --pages 10
+/geo overviews https://example.com/services/repair --page
+/geo overviews https://example.com --rankings
+/geo overviews https://example.com --sources
+```
+
+**What it does**
+
+- Builds a page list (the audit's crawl list, or up to 50 pages from the sitemap).
+- Writes 5 search queries per page: questions the page should answer, a comparison, a detail-specific query, and the problem a searcher starts with.
+- Searches each query in Google through Claude in Chrome, one at a time, and saves the AI Overview text and every source it cites.
+- Compares each page with its AI Overviews: points the page covers, points it's missing, conflicts, and format differences, with suggested additions.
+- Counts how often Google shows an AI Overview, how often it cites the site or the page, and which other sites it cites.
+- With `--rankings`: gets Google's results for each query from Pumice.ai Universal Search, reads the top 3 results from other sites with the Pumice.ai Smart Scraper, and lists what those pages have that the page doesn't. Counts how often the site ranks in the top 3 and top 10, and which sites hold the top 3.
+- With `--sources`: after the Chrome searches, reads every page the AI Overviews link to (other than the site's own) with the Pumice.ai Smart Scraper, and lists what those pages have that the page doesn't, starting with what the AI Overview took from them.
+
+**Inputs**
+
+| Argument | Required | Description |
+|----------|----------|-------------|
+| `<url>` | Yes | Site URL, or a page URL with `--page` |
+| `--pages N` | No | Limit the run to the N most important pages (default: up to 50) |
+| `--page` | No | Analyze only the given page |
+| `--location`, `--language` | No | Google country (`gl`) and language (`hl`) codes, such as `us` and `en` |
+| `--rankings` | No | Also compare each page with Google's top 3 results for its queries, from Pumice.ai |
+| `--sources` | No | Also compare each page with the pages its AI Overviews link to, read with Pumice.ai |
+
+**Requires** Claude Code connected to Chrome through the Claude in Chrome extension (`claude --chrome` or `/chrome`). If Google shows a CAPTCHA, Claude stops and asks you to solve it. `--rankings` and `--sources` also need a Pumice.ai API key in the `PUMICE_API_KEY` environment variable. `--rankings` uses one Universal Search call per query and one Smart Scraper call per top-ranking page; `--sources` uses one Smart Scraper call per linked page. Each page is read once.
+
+**Output**
+
+Writes `GEO-AI-OVERVIEWS.md`: summary numbers, the sites Google cites instead, a table of pages, and per-page gaps with recommendations. Keeps a work folder, `geo-ai-overviews/<domain>/`, with the plan, one capture per query, and the analysis, so an interrupted run resumes where it stopped. `scripts/aio_tracker.py` computes every number. With `--rankings`, the work folder also holds the ranking results (`rankings/`); with `--sources`, the pages each AI Overview links to (`sources.json`). The content of every page read is in `scraped/`. `scripts/pumice_research.py` writes all three.
+
+**When to use it**
+
+Use it to see whether Google's AI Overviews cite you or your competitors for the questions your pages should answer, and exactly what to add to each page. Plan on about 30 seconds per query: around two hours for 50 pages. `/geo audit <url> --overviews` runs it as the audit's last phase.
+
+---
+
 ## /geo schema
 
 Detects all structured data on a site, validates it against Schema.org specifications, and generates ready-to-paste JSON-LD blocks for missing or incomplete schemas.
@@ -399,7 +453,7 @@ Aggregates outputs from all audit skills into a single professional, client-faci
 - Reads existing `GEO-*.md` audit files from the working directory; runs missing audits automatically if needed.
 - Calculates a composite GEO Readiness Score: AI Platform Readiness 25%, Content E-E-A-T 25%, Technical Foundation 20%, Schema 15%, Brand Authority 15%. See [scoring-methodology.md](scoring-methodology.md).
 - Translates all technical findings into business-impact language aimed at owners and marketing leaders, not developers.
-- Produces 12 structured sections: executive summary, score dashboard, AI visibility dashboard (per platform), AI crawler access table, brand authority analysis, citability analysis (top 5 / bottom 5 pages), technical health summary, schema status, llms.txt status, prioritized action plan (quick wins / medium / strategic), competitor comparison (if competitors were analyzed), and glossary appendix.
+- Produces 13 structured sections: executive summary, score dashboard, AI visibility dashboard (per platform), AI crawler access table, brand authority analysis, citability analysis (top 5 / bottom 5 pages), technical health summary, schema status, llms.txt status, prioritized action plan (quick wins / medium / strategic), competitor comparison (if competitors were analyzed), measured AI Overview results (if `GEO-AI-OVERVIEWS.md` exists), and glossary appendix.
 - Includes conservative traffic and revenue impact estimates tied to score improvements.
 
 **Inputs**
