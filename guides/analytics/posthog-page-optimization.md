@@ -2,7 +2,7 @@
 
 **Skill folder:** [`analytics/posthog-page-optimization/`](../../analytics/posthog-page-optimization/)
 
-Ask Claude to *"analyze www.example.com/pricing in PostHog and tell me what to change"*. It runs a set of SQL queries against your PostHog project for that one page, and a script turns the results into a report: who arrives and from where, how far they scroll, what they click, where they get stuck, where they go next, and how the page compares with your other landing pages and with the month before. Then Claude reads the page itself and recommends a short, ranked list of changes, each tied to the numbers behind it.
+Ask Claude to *"analyze www.example.com/pricing in PostHog and tell me what to change"*. It runs a set of SQL queries against your PostHog project for that one page, and a script turns the results into a report: who arrives and from where, how far they read (section by section), what they click, where they get stuck, where they go next, and how the page compares with your other landing pages and with the month before. Then Claude reads the page itself and recommends a short, ranked list of changes to the page, each written out as a draft and tied to the numbers behind it.
 
 Every recommendation names the evidence (for example, rage clicks on the plan toggle in 25 sessions) and what on the page explains it, plus the metric to watch afterwards. The script also works out whether your traffic is enough for an A/B test, so Claude tells you whether to test a change or ship it and compare before and after.
 
@@ -25,7 +25,7 @@ Every recommendation names the evidence (for example, rage clicks on the plan to
 | **You provide** | The page's URL, access to your PostHog project (through the PostHog connector or SQL editor exports), and what counts as a conversion |
 | **You get** | A page report with ranked recommendations, the script's full output, and the raw query results |
 | **Tools it uses** | Code execution, web fetch (to read the page), and the PostHog connector (optional) |
-| **Version** | 1.0.0 |
+| **Version** | 1.1.0 |
 
 ---
 
@@ -59,6 +59,7 @@ Claude runs the queries in the skill's reference file through the PostHog connec
 | **Visits that view the page** | Exit rate and conversion after viewing the page |
 | **How people arrive** | Channels with their bounce and conversion rates, and the pages people come from |
 | **What people do** | Time on page and scroll depth by device, the most clicked elements, rage clicks, dead clicks, and form starts against submissions |
+| **Sections** | The share of views that reach each section, call to action, and form, and the section where most views end |
 | **Where they go next** | The next pages, and the share who leave the site |
 | **Devices and speed** | Exit and conversion rates by device, and Core Web Vitals against Google's bands |
 | **Signals** | The findings to act on, most important first, from tracking problems to frustration, conversion gaps, engagement, speed, and changes |
@@ -66,7 +67,7 @@ Claude runs the queries in the skill's reference file through the PostHog connec
 
 ### Step 4: Review the page and recommend
 
-Claude reads the page: the headline and first screen, the call to action and how far down it sits, whether the copy matches what your top channels promise, proof, form length, links that lead away, and questions the page leaves open. It matches each signal to what it finds and writes three to seven ranked recommendations. Each has the evidence, the change (with draft copy built from your page's own facts), the metric to watch, and anything you need to confirm first. Signals with no clear cause on the page are listed as questions to check.
+Claude reads the page: what kind of page it is (a landing page or a blog post), the headline and first screen, the call to action and how far down it sits, whether the copy matches what your top channels promise, proof, form length, links that lead away, and questions the page leaves open. It measures where each section and call to action sits down the page (in a browser if one is available), so the report can show how many readers reach each one. Then it writes three to seven ranked changes to the page itself. Each has the evidence, the change, a draft (the new copy, section order, or element, built from your page's own facts), the metric to watch, and anything you need to confirm first. Tracking and site-wide fixes are listed separately, and signals with no clear cause on the page are listed as questions to check.
 
 ### What's in the skill folder
 

@@ -37,7 +37,7 @@ Day boundaries follow PostHog's time zone handling (UTC unless the project is se
 
 PostHog publishes an official connector (MCP server). Run each query with its SQL tool (`execute-sql`, or `query-run` in older versions) and save each result as it comes, in `posthog-data/<page-slug>-<end-date>/`, named as below with `_current` or `_previous`. The script reads PostHog's result shape (`columns` and `results`) directly. If a tool returns a text table instead, save it as CSV with the same column names.
 
-Run queries 1 to 4 for both periods; the rest for the current period only. If a query fails, say what failed and keep going; if a property doesn't exist in this project, drop that part and keep the rest. Never report a failed query as "no data".
+Run queries 1 to 4 for both periods; the rest (4b to 9) for the current period only. If a query fails, say what failed and keep going; if a property doesn't exist in this project, drop that part and keep the rest. Never report a failed query as "no data".
 
 ### 0. What's captured on the page (`events_on_page_current.json`)
 
@@ -62,10 +62,10 @@ SELECT
     countIf(s.$is_bounce) AS bounces,
     sum(s.$session_duration) AS duration_sum,
     sum(s.$pageview_count) AS pageviews,
-    countIf(c.session_id != '') AS converted_sessions
+    countIf(c.converted = 1) AS converted_sessions
 FROM sessions s
 LEFT JOIN (
-    SELECT DISTINCT e.properties.$session_id AS session_id
+    SELECT DISTINCT e.properties.$session_id AS session_id, 1 AS converted
     FROM events e
     WHERE <CONVERSION>
         AND e.timestamp >= toDateTime('<START> 00:00:00')
@@ -77,7 +77,7 @@ WHERE s.$start_timestamp >= toDateTime('<START> 00:00:00')
 GROUP BY scope
 ```
 
-Without a conversion, drop the `LEFT JOIN` block and the `converted_sessions` line.
+Without a conversion, drop the `LEFT JOIN` block and the `converted_sessions` line. Count conversions with the `converted` flag, as written, not by checking `c.session_id`: a session with no conversion can still get a non-empty `session_id` from the join, which would count every session as converted.
 
 ### 2. Channels for visits that start on the page (`channels_<period>.json`)
 
@@ -86,10 +86,10 @@ SELECT
     s.$channel_type AS channel,
     count() AS sessions,
     countIf(s.$is_bounce) AS bounces,
-    countIf(c.session_id != '') AS converted_sessions
+    countIf(c.converted = 1) AS converted_sessions
 FROM sessions s
 LEFT JOIN (
-    SELECT DISTINCT e.properties.$session_id AS session_id
+    SELECT DISTINCT e.properties.$session_id AS session_id, 1 AS converted
     FROM events e
     WHERE <CONVERSION>
         AND e.timestamp >= toDateTime('<START> 00:00:00')
@@ -175,6 +175,29 @@ ORDER BY measured_views DESC
 ```
 
 `least(duration, 1800)` caps a view at 30 minutes for the average, so a tab left open doesn't skew it. If the query returns nothing, `$pageleave` isn't captured or the SDK is old; leave time and scroll out and say so.
+
+### 4b. How far each view got, in 2% steps (`scroll_curve_current.json`)
+
+With the page's outline (see recommendations.md), the script turns this into the share of views that reach each section, and where views end, section by section.
+
+```sql
+SELECT device, floor(scroll * 50) / 50 AS scroll_bucket, count() AS views
+FROM (
+    SELECT
+        e.properties.$device_type AS device,
+        if(toFloat(e.properties.$prev_pageview_max_content_percentage) > 1.5,
+           toFloat(e.properties.$prev_pageview_max_content_percentage) / 100,
+           toFloat(e.properties.$prev_pageview_max_content_percentage)) AS scroll
+    FROM events e
+    WHERE e.event IN ('$pageview', '$pageleave')
+        AND e.properties.$prev_pageview_pathname IN (<PATHS>)
+        AND e.timestamp >= toDateTime('<START> 00:00:00')
+        AND e.timestamp < toDateTime('<END_PLUS_ONE> 00:00:00')
+)
+WHERE scroll IS NOT NULL
+GROUP BY device, scroll_bucket
+ORDER BY device, scroll_bucket
+```
 
 ### 5. Where people come from and go next (`previous_pages_current.json`, `next_pages_current.json`)
 

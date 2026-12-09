@@ -11,6 +11,8 @@ for a current period and (optionally) the period before, and reports:
                   come from
   on the page     time on page, how far people scroll, what they click, rage and
                   dead clicks, and form starts against form submissions
+  sections        with --outline: the share of views that reach each section and
+                  element of the page, and where views end, section by section
   next            where people go after the page
   devices         the same numbers by device, with clear gaps between devices
   speed           Core Web Vitals at the 75th percentile, against Google's bands
@@ -39,12 +41,19 @@ the tables apart by their column names (the names the reference queries use):
   kind, sessions, interactions                    sessions per kind of interaction
   day, sessions                                   daily visits that view the page
   device, lcp_p75, ...                            Core Web Vitals, by device
+  device, scroll_bucket, views                    how far each view got, in 2% steps
+
+The outline (--outline) is a JSON list of the page's sections and key elements, in
+page order, each with its position as a share of the page's height (0 to 1):
+  [{"label": "What it does", "desktop": 0.13, "mobile": 0.09, "kind": "section"},
+   {"label": "Contact button", "desktop": 0.66, "mobile": 0.57, "kind": "cta"}]
+"kind" is section, cta, link, or form. A single "position" works for both devices.
 
 Usage:
   python3 analyze_page.py --page /pricing --current FILE [FILE ...] [--previous FILE ...]
       [--start YYYY-MM-DD --end YYYY-MM-DD]
       [--previous-start YYYY-MM-DD --previous-end YYYY-MM-DD]
-      [--conversion "demo_requested event"] [--min-sessions 30]
+      [--conversion "demo_requested event"] [--min-sessions 30] [--outline OUTLINE.json]
       [--markdown REPORT.md] [--json]
 
 Exit code 2 when there are no rows for the page.
@@ -69,6 +78,7 @@ Z_POWER = 0.84             # 80% power for the test-length estimate
 MIN_SESSIONS = 30          # a group needs this many sessions to be judged
 MIN_CHANGE = 0.20          # traffic changes smaller than this aren't listed, even when significant
 EXPECTED_FLOOR = 5         # "no conversions" is flagged when the other pages' rate predicts at least this many
+MIN_EXPECTED = 5           # a rate test needs this many expected events and non-events in each group
 ZERO_DAYS = 3              # this many days in a row with no visits, after steady visits, is flagged
 TEST_LIFT = 0.20           # relative lift the test-length estimate is for
 RAGE_MIN_SESSIONS = 3      # an element with rage clicks in this many sessions is flagged
@@ -122,6 +132,7 @@ ALIASES = {
     "inp_p75": ["inp_p75"], "inp_n": ["inp_n"],
     "cls_p75": ["cls_p75"], "cls_n": ["cls_n"],
     "fcp_p75": ["fcp_p75"], "fcp_n": ["fcp_n"],
+    "scroll_bucket": ["scroll_bucket", "bucket"],
 }
 TEXT_KEYS = {"scope", "event", "channel", "device", "day", "kind", "element_text", "tag", "href", "previous_page",
              "next_page"}
@@ -214,6 +225,8 @@ def classify(recs: list[dict]):
         return "next_pages", rows
     if "lcp_p75" in keys or "inp_p75" in keys or "cls_p75" in keys or "fcp_p75" in keys:
         return "vitals", rows
+    if "scroll_bucket" in keys and "views" in keys:
+        return "scroll_curve", rows
     if "measured_views" in keys:
         return "engagement", rows
     if "device" in keys and "sessions" in keys:
@@ -261,6 +274,14 @@ def two_prop_z(k1, n1, k2, n2) -> float:
     return ((k1 / n1) - (k2 / n2)) / se if se else 0.0
 
 
+def testable(k1, n1, k2, n2) -> bool:
+    """A two-proportion test needs about 5 expected events and non-events in each group."""
+    if not n1 or not n2:
+        return False
+    p = (k1 + k2) / (n1 + n2)
+    return min(n1 * p, n2 * p, n1 * (1 - p), n2 * (1 - p)) >= MIN_EXPECTED
+
+
 def count_z(cur, prev, ratio) -> float:
     n = cur + prev
     if n <= 0:
@@ -303,7 +324,8 @@ def entries_section(cur, prev, ratio, min_s):
     out = {"current": page, "previous": page_prev, "others": other}
     s = page["sessions"]
     if other and other["sessions"] and s >= min_s:
-        if page["bounce_rate"] is not None and other["bounce_rate"] is not None:
+        if page["bounce_rate"] is not None and other["bounce_rate"] is not None \
+                and testable(page["bounces"], s, other["bounces"], other["sessions"]):
             out["bounce_vs_others_z"] = two_prop_z(page["bounces"], s, other["bounces"], other["sessions"])
         if page["cr"] is not None and other["cr"] is not None:
             lo, hi = wilson(page["converted"], s)
@@ -314,9 +336,11 @@ def entries_section(cur, prev, ratio, min_s):
         out["sessions_change"] = rate(s - ps * ratio, ps * ratio)
         out["sessions_z"] = count_z(s, ps, ratio)
         if min(s, ps) >= min_s:
-            if page["bounce_rate"] is not None and page_prev["bounce_rate"] is not None:
+            if page["bounce_rate"] is not None and page_prev["bounce_rate"] is not None \
+                    and testable(page["bounces"], s, page_prev["bounces"], ps):
                 out["bounce_z"] = two_prop_z(page["bounces"], s, page_prev["bounces"], ps)
-            if page["cr"] is not None and page_prev["cr"] is not None:
+            if page["cr"] is not None and page_prev["cr"] is not None \
+                    and testable(page["converted"], s, page_prev["converted"], ps):
                 out["cr_z"] = two_prop_z(page["converted"], s, page_prev["converted"], ps)
     return out
 
@@ -362,10 +386,11 @@ def devices_section(cur, prev, ratio, min_s):
         row = {"device": d, **summarize(e), "share": rate(e["sessions"], tot["sessions"])}
         rest_s = tot["sessions"] - e["sessions"]
         if e["sessions"] >= min_s and rest_s >= min_s and d != "(unknown)":
-            row["exit_vs_rest_z"] = two_prop_z(e["exits"], e["sessions"], tot["exits"] - e["exits"], rest_s)
-            if e["_conv"]:
+            if testable(e["exits"], e["sessions"], tot["exits"] - e["exits"], rest_s):
+                row["exit_vs_rest_z"] = two_prop_z(e["exits"], e["sessions"], tot["exits"] - e["exits"], rest_s)
+            if e["_conv"] and testable(e["converted"], e["sessions"], tot["converted"] - e["converted"], rest_s):
                 row["cr_vs_rest_z"] = two_prop_z(e["converted"], e["sessions"], tot["converted"] - e["converted"], rest_s)
-                row["rest_cr"] = rate(tot["converted"] - e["converted"], rest_s)
+            row["rest_cr"] = rate(tot["converted"] - e["converted"], rest_s) if e["_conv"] else None
             row["rest_exit_rate"] = rate(tot["exits"] - e["exits"], rest_s)
         rows.append(row)
     out = {"total": total, "rows": rows}
@@ -378,8 +403,10 @@ def devices_section(cur, prev, ratio, min_s):
         out["sessions_change"] = rate(total["sessions"] - pt["sessions"] * ratio, pt["sessions"] * ratio)
         out["sessions_z"] = count_z(total["sessions"], pt["sessions"], ratio)
         if min(total["sessions"], pt["sessions"]) >= min_s:
-            out["exit_z"] = two_prop_z(total["exits"], total["sessions"], pt["exits"], pt["sessions"])
-            if total["cr"] is not None and pt["cr"] is not None:
+            if testable(total["exits"], total["sessions"], pt["exits"], pt["sessions"]):
+                out["exit_z"] = two_prop_z(total["exits"], total["sessions"], pt["exits"], pt["sessions"])
+            if total["cr"] is not None and pt["cr"] is not None \
+                    and testable(total["converted"], total["sessions"], pt["converted"], pt["sessions"]):
                 out["cr_z"] = two_prop_z(total["converted"], total["sessions"], pt["converted"], pt["sessions"])
     return out
 
@@ -427,7 +454,8 @@ def engagement_section(cur, prev, min_s):
         out["previous"] = pt
         t = out["total"]
         if t["scroll_views"] >= min_s and pt["scroll_views"] >= min_s and t["reached_50"] is not None \
-                and pt["reached_50"] is not None:
+                and pt["reached_50"] is not None \
+                and testable(t["_reached_50"], t["scroll_views"], pt["_reached_50"], pt["scroll_views"]):
             out["reached_50_z"] = two_prop_z(t["_reached_50"], t["scroll_views"], pt["_reached_50"], pt["scroll_views"])
     return out
 
@@ -488,11 +516,13 @@ def channels_section(cur, prev, ratio, min_s):
         rest = tot_s - s
         if s >= min_s and rest >= min_s:
             if e["_b"]:
-                row["bounce_vs_rest_z"] = two_prop_z(e["bounces"], s, tot_b - e["bounces"], rest)
                 row["rest_bounce_rate"] = rate(tot_b - e["bounces"], rest)
+                if testable(e["bounces"], s, tot_b - e["bounces"], rest):
+                    row["bounce_vs_rest_z"] = two_prop_z(e["bounces"], s, tot_b - e["bounces"], rest)
             if e["_c"]:
-                row["cr_vs_rest_z"] = two_prop_z(e["converted"], s, tot_c - e["converted"], rest)
                 row["rest_cr"] = rate(tot_c - e["converted"], rest)
+                if testable(e["converted"], s, tot_c - e["converted"], rest):
+                    row["cr_vs_rest_z"] = two_prop_z(e["converted"], s, tot_c - e["converted"], rest)
         pe = p.get(ch)
         if pe:
             row["prev_sessions"] = pe["sessions"]
@@ -585,6 +615,59 @@ def daily_section(cur):
             "max": max(vals) if vals else None, "min": min(vals) if vals else None, "zero_streak": streak}
 
 
+def sections_section(cur, outline_path, notes):
+    rows = cur.get("scroll_curve", [])
+    if not outline_path:
+        return None
+    try:
+        outline = json.loads(Path(outline_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        notes.append(f"couldn't read the outline: {exc}")
+        return None
+    if not rows:
+        notes.append("an outline was given but no scroll curve rows (query 4b), so section reach is MISSING")
+        return None
+    curves: dict = {}
+    for r in rows:
+        d = device_name(r.get("device"))
+        b = norm_scroll(r.get("scroll_bucket"))
+        if b is None:
+            continue
+        curves.setdefault(d, {})
+        curves[d][round(b, 4)] = curves[d].get(round(b, 4), 0.0) + g(r, "views")
+    devices = [d for d, c in sorted(curves.items(), key=lambda kv: -sum(kv[1].values()))
+               if sum(c.values()) >= 10][:2]
+
+    def pos_for(item, device):
+        key = device.lower()
+        v = item.get(key, item.get("position"))
+        return None if v is None else float(v)
+
+    out = {"devices": devices, "views": {d: sum(curves[d].values()) for d in devices}, "rows": []}
+    for i, item in enumerate(outline):
+        row = {"label": str(item.get("label", f"item {i + 1}"))[:80], "kind": item.get("kind", "section")}
+        for d in devices:
+            p = pos_for(item, d)
+            total = out["views"][d]
+            if p is None or not total:
+                row[d] = None
+                continue
+            reached = sum(v for b, v in curves[d].items() if b >= p - 1e-9)
+            row[d] = {"position": p, "reach": reached / total}
+            # Views that end inside this section: from this item to the next section start.
+            if row["kind"] == "section":
+                nxt = next((pos_for(o, d) for o in outline[i + 1:]
+                            if o.get("kind", "section") == "section" and pos_for(o, d) is not None), 1.01)
+                row[d]["ends_here"] = sum(v for b, v in curves[d].items() if p - 1e-9 <= b < nxt - 1e-9) / total
+        out["rows"].append(row)
+    # Views that end before the first section starts.
+    for d in devices:
+        first = next((pos_for(o, d) for o in outline if pos_for(o, d) is not None), None)
+        if first is not None:
+            out.setdefault("before_first", {})[d] = sum(v for b, v in curves[d].items() if b < first - 1e-9) / out["views"][d]
+    return out
+
+
 def captured_section(cur):
     rows = cur.get("captured", [])
     if not rows:
@@ -653,7 +736,7 @@ def build_signals(res, args, min_s) -> list[dict]:
                                    f"sessions ({fp(it['session_share'], 1)}): people expect it to do something")
         if cl.get("form"):
             f = cl["form"]
-            add("conversion", f"{f0(f['started'])} sessions typed in a form field and {f0(f['submitted'])} submitted "
+            add("conversion", f"{sessions(f['started'])} typed in a form field and {f0(f['submitted'])} submitted "
                               f"a form ({fp(f['completion'], 0)})", "fact")
 
     if e:
@@ -696,6 +779,21 @@ def build_signals(res, args, min_s) -> list[dict]:
         md = t.get("median_duration_biggest_device")
         if md and md[1] is not None:
             add("engagement", f"median time on page for {md[0]} views is {fdur(md[1])}", "fact")
+
+    sc = res.get("sections")
+    if sc and sc["devices"]:
+        d = sc["devices"][0]
+        ends = [(r["label"], r[d]["ends_here"]) for r in sc["rows"]
+                if r["kind"] == "section" and r.get(d) and r[d].get("ends_here") is not None]
+        if sc.get("before_first", {}).get(d) is not None:
+            ends.append(("(before the first section)", sc["before_first"][d]))
+        for label, share in sorted(ends, key=lambda x: -x[1])[:2]:
+            add("engagement", f"{fp(share, 0)} of {d} views end in {label}", "fact")
+        for r in sc["rows"]:
+            if r["kind"] in ("cta", "form") and r.get(d):
+                add("conversion", f"{fp(r[d]['reach'], 0)} of {d} views reach {r['label']}, "
+                                  f"{fp(r[d]['position'], 0)} of the way down the page",
+                    "flag" if r[d]["reach"] < 0.5 else "fact")
 
     vt = res.get("vitals")
     if vt:
@@ -776,6 +874,7 @@ def analyze(args) -> dict:
     res["clicks"] = clicks_section(cur, viewing)
     res["vitals"] = vitals_section(cur)
     res["daily"] = daily_section(cur)
+    res["sections"] = sections_section(cur, args.outline, notes)
 
     have_conv = bool((res["entries"] and res["entries"]["current"]["cr"] is not None)
                      or (res["devices"] and res["devices"]["total"]["cr"] is not None))
@@ -822,6 +921,10 @@ def f0(x):
     return "MISSING" if x is None else f"{x:,.0f}"
 
 
+def sessions(x):
+    return f"{f0(x)} session" + ("" if x == 1 else "s")
+
+
 def fp(x, d=1):
     return "MISSING" if x is None else f"{x * 100:.{d}f}%"
 
@@ -855,10 +958,12 @@ def markdown(res: dict) -> str:
     out = [f"# Page report: {res['page'] or res['url'] or 'MISSING'}", ""]
     if res.get("url"):
         out.append(f"**URL:** {res['url']}")
-    out.append(f"**Current period:** {w['current'][0] or 'MISSING'} to {w['current'][1] or 'MISSING'}"
-               + (f". **Previous period:** {w['previous'][0] or 'MISSING'} to {w['previous'][1] or 'MISSING'}"
-                  if res["have_previous"] else ". No previous period given.")
-               + (f". **Conversion:** {res['conversion']}" if res["conversion"] else ""))
+    head = [f"**Current period:** {w['current'][0] or 'MISSING'} to {w['current'][1] or 'MISSING'}",
+            f"**Previous period:** {w['previous'][0] or 'MISSING'} to {w['previous'][1] or 'MISSING'}"
+            if res["have_previous"] else "No previous period given"]
+    if res["conversion"]:
+        head.append(f"**Conversion:** {res['conversion']}")
+    out.append(". ".join(head) + ".")
     out.append("")
 
     e = res["entries"]
@@ -962,6 +1067,31 @@ def markdown(res: dict) -> str:
                        + (f" ({verdict(en['reached_50_z'])})." if en.get("reached_50_z") is not None else "."))
             out.append("")
 
+    sc = res.get("sections")
+    if sc and sc["devices"]:
+        devs = sc["devices"]
+        out += ["**How far readers get, section by section**", "",
+                "Share of views that reach each part of the page, and share that end inside each section.", "",
+                "| Part of the page | Kind | " + " | ".join(f"{d}: position | {d}: reach | {d}: end here" for d in devs) + " |",
+                "|---|---|" + "---|---|---|" * len(devs)]
+        bf = sc.get("before_first", {})
+        if any(bf.get(d) is not None for d in devs):
+            out.append("| (before the first section) | | " + " | ".join(
+                f" |  | {fp(bf[d], 0)}" if bf.get(d) is not None else " |  | " for d in devs) + " |")
+        for r in sc["rows"]:
+            cells = []
+            for d in devs:
+                v = r.get(d)
+                if not v:
+                    cells.append(" | | ")
+                    continue
+                cells.append(f"{fp(v['position'], 0)} | {fp(v['reach'], 0)} | "
+                             + (fp(v["ends_here"], 0) if v.get("ends_here") is not None else ""))
+            out.append(f"| {cell(r['label'])} | {r['kind']} | " + " | ".join(cells) + " |")
+        out.append("")
+        out.append("Based on " + ", ".join(f"{f0(sc['views'][d])} {d} views" for d in devs) + ".")
+        out.append("")
+
     cl = res["clicks"]
     if cl:
         labels = [("click", "Most clicked"), ("rage click", "Rage clicks"), ("dead click", "Dead clicks (nothing happened)")]
@@ -976,7 +1106,7 @@ def markdown(res: dict) -> str:
                 out.append("")
         if cl.get("form"):
             f = cl["form"]
-            out += [f"**Forms:** {f0(f['started'])} sessions typed in a field, {f0(f['submitted'])} submitted a form "
+            out += [f"**Forms:** {sessions(f['started'])} typed in a field, {f0(f['submitted'])} submitted a form "
                     f"({fp(f['completion'], 0)}).", ""]
 
     npg = res["next_pages"]
@@ -1013,10 +1143,11 @@ def markdown(res: dict) -> str:
     out.append("")
     ts = res.get("test_size")
     if ts:
+        when = (f"about {ts['weeks']:.1f} weeks at the current traffic" if ts["weeks"] <= 104
+                else "more than two years at the current traffic, so a test isn't practical; compare before and after instead")
         out += ["## Testing a change", "",
                 f"An A/B test on {ts['metric']} (baseline {fp(ts['baseline'], 2)}) needs about "
-                f"{f0(ts['per_variant'])} sessions per variant to detect a {ts['lift']:.0%} relative lift: about "
-                f"{ts['weeks']:.1f} weeks at the current traffic.", ""]
+                f"{f0(ts['per_variant'])} sessions per variant to detect a {ts['lift']:.0%} relative lift: {when}.", ""]
     if res["notes"]:
         out += ["## Data notes", ""] + [f"- {n}" for n in res["notes"]] + [""]
     return "\n".join(out)
@@ -1054,6 +1185,7 @@ def main() -> int:
     ap.add_argument("--previous-end")
     ap.add_argument("--conversion", default="")
     ap.add_argument("--min-sessions", type=int, default=MIN_SESSIONS)
+    ap.add_argument("--outline", help="JSON list of the page's sections and key elements with their positions")
     ap.add_argument("--markdown")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()

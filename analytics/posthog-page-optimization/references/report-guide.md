@@ -26,7 +26,9 @@ Save the report as `page-reports/<YYYY-MM-DD>-<page-slug>.md`, dated the day it'
 
 ## Recommendations
 
-The ranked recommendations, in the format from recommendations.md. Then, if any:
+The ranked page changes, in the format from recommendations.md, each with its draft. Then, if any:
+
+**Also fix:** tracking and site-wide fixes, one line each with the evidence.
 
 **Worth checking:** signals with no clear reason on the page, as questions (for example, "Paid Search bounces at 70%: which campaigns send this traffic, and what do their ads promise?").
 
@@ -40,7 +42,7 @@ The channel table and where views come from.
 
 ## What people do on the page
 
-Time on page and scroll by device, the most clicked elements, rage and dead clicks, and forms. Add the heatmap fold summary if you used it.
+Time on page and scroll by device, how far readers get section by section (from the outline), the most clicked elements, rage and dead clicks, and forms. Add the heatmap fold summary if you used it.
 
 ## Where people go next
 
