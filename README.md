@@ -15,7 +15,7 @@ Built by [Width.ai](https://width.ai). Also see our [n8n workflow templates](htt
 | [Google Ads](google-ads/) | Building, managing, and optimizing Google Ads accounts: campaign builds, ad copy, search terms, AI Max and Performance Max, recommendations, safe changes, change history |
 | [SEO](seo/) | Search engine optimization research and reporting: People also ask questions and related searches, and Search Console recommendations briefs |
 | [GEO](geo/) | Generative engine optimization: a Claude Code toolkit of skills, agents, and scripts for visibility in AI search, covering citability, AI crawler access, llms.txt, brand mentions, structured data, audits, and client reports |
-| [Analytics](analytics/) | Website analytics reporting: landing page performance from PostHog |
+| [Analytics](analytics/) | Website analytics reporting from PostHog: landing page performance, and single-page reports with recommendations |
 
 More areas will be added as their first skills are ready.
 
@@ -72,6 +72,7 @@ Agents that run in parallel during a full audit:
 ### Analytics
 
 - **[posthog-landing-page-report](analytics/posthog-landing-page-report/)**: Pulls landing page data from PostHog through its connector or SQL editor exports and builds a landing page report: sessions, bounce rate, time per session, channels, scroll depth, and conversions per landing page against the period before. A script computes every number and lists only the changes beyond normal variation, plus pages converting clearly above or below the rest and signs of broken conversion tracking. ([Guide](guides/analytics/posthog-landing-page-report.md))
+- **[posthog-page-optimization](analytics/posthog-page-optimization/)**: Pulls PostHog data for one page through its connector or SQL editor exports: visits that start on it against the site's other landing pages, channels, devices, time on page, scroll depth, clicks, rage and dead clicks, form starts against submissions, next pages, and Core Web Vitals. A script computes every number and the signals to act on, then Claude reads the page and writes ranked recommendations, each with its evidence, a metric to watch, and whether to A/B test it. ([Guide](guides/analytics/posthog-page-optimization.md))
 
 ## How the repo is organized
 
