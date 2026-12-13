@@ -183,7 +183,11 @@ Or from a clone of this repo: `cd claude-marketing-skills/geo` and run `./instal
 
 Restart Claude Code after installing so it loads the new skills and agents.
 
-### 2. Add a line to your AGENTS.md (optional)
+### 2. Get Pumice.ai access (optional)
+
+Only the `--rankings` and `--sources` options of the AI Overview check need this. They read pages through Pumice.ai, which needs an API key. To get access, email [matt@width.ai](mailto:matt@width.ai). Once you have the key, add `export PUMICE_API_KEY=your-key` to your shell profile (such as `~/.zshrc`), open a new terminal, and start Claude Code again. Everything else in the toolkit works without it.
+
+### 3. Add a line to your AGENTS.md (optional)
 
 If your project has an AGENTS.md or CLAUDE.md, add this line so your agent follows the rule even before the skill loads:
 
@@ -191,7 +195,7 @@ If your project has an AGENTS.md or CLAUDE.md, add this line so your agent follo
 - Use the GEO toolkit's `/geo` commands for AI search visibility work, and keep its crawl limits: 50 pages per audit, one request per second, robots.txt respected.
 ```
 
-### 3. Test it
+### 4. Test it
 
 1. Start Claude Code in an empty folder and send: `/geo quick https://example.com` with a site you know.
 2. Claude fetches the homepage and shows a short visibility snapshot in the chat. Allow a minute.
