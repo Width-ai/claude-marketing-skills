@@ -1,3 +1,5 @@
+![GEO skills](images/geo-skills-banner.png)
+
 # Our Generative Engine Optimization Framework | Optimize a Website for AI Search with One /geo Command in Claude Code
 
 **Skill folder:** [`geo/geo/`](../../geo/geo/)
