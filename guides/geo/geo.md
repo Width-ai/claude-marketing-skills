@@ -10,7 +10,9 @@ To automate the content side of GEO, read our free [Automated Content Generation
 
 We used this skill framework to go from 0 to 209 AI citations in 90 days.
 
-<img src="images/ai-citations-209.png" alt="AI responses report showing 209 AI citations across all platforms" width="430">
+<p align="center">
+  <img src="images/ai-citations-209.png" alt="AI responses report showing 209 AI citations across all platforms" width="430">
+</p>
 
 ### Built by www.width.ai
 ---
