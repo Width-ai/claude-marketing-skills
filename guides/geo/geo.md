@@ -183,6 +183,8 @@ Or from a clone of this repo: `cd claude-marketing-skills/geo` and run `./instal
 
 Restart Claude Code after installing so it loads the new skills and agents.
 
+To run the audit commands in Claude on the web or desktop instead, use the [Claude app version](geo-app.md). It's one skill you upload, and it reads sites through a browser.
+
 ### 2. Get Pumice.ai access (optional)
 
 Only the `--rankings` and `--sources` options of the AI Overview check need this. They read pages through Pumice.ai, which needs an API key. To get access, email [matt@width.ai](mailto:matt@width.ai). Once you have the key, add `export PUMICE_API_KEY=your-key` to your shell profile (such as `~/.zshrc`), open a new terminal, and start Claude Code again. Everything else in the toolkit works without it.

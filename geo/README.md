@@ -29,6 +29,14 @@ This area works differently from the others. It's one connected toolkit, install
 | [geo-compare](skills/geo-compare/) | Compares two audits of the same site and writes a monthly progress report. | [Guide](../guides/geo/geo-compare.md) |
 | [geo-update](skills/geo-update/) | Updates an installed copy of the toolkit from this repo. | [Guide](../guides/geo/geo-update.md) |
 
+## Claude app version
+
+One skill that runs the audit commands in Claude on the web and desktop, where the toolkit's Python scripts can't reach the internet. It reads sites through Claude in Chrome or the desktop app's built-in browser, uses the same commands, scoring, and output files, and puts the audit in a Claude doc. Upload it as a skill, as its guide describes.
+
+| Skill | What it does | Guide |
+|---|---|---|
+| [geo](app/geo/) | The `/geo` audit commands for the Claude app: audit, quick, page, citability, crawlers, llmstxt, brands, platforms, schema, technical, content, overviews, gaps, and report. | [Guide](../guides/geo/geo-app.md) |
+
 ## Agents
 
 The orchestrator launches these 5 agents at the same time during `/geo audit`. Each writes one section of the audit and a score for it.
@@ -141,6 +149,7 @@ The full method is in [docs/scoring-methodology.md](docs/scoring-methodology.md)
 ```
 geo/
 ├── geo/SKILL.md          The /geo orchestrator
+├── app/geo/              The Claude app version, one skill with browser scripts
 ├── skills/               17 sub-skills, one SKILL.md each
 ├── agents/               5 agents for the full audit
 ├── scripts/              Python scripts (page fetching, citability scoring, brand scanning,

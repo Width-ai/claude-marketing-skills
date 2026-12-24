@@ -13,9 +13,10 @@ Built by [Width.ai](https://width.ai). Also see our [n8n workflow templates](htt
 | Area | What's in it |
 |---|---|
 | [Google Ads](google-ads/) | Building, managing, and optimizing Google Ads accounts: campaign builds, ad copy, search terms, AI Max and Performance Max, recommendations, safe changes, change history |
-| [SEO](seo/) | Search engine optimization research and reporting: People also ask questions and related searches, and Search Console recommendations briefs |
+| [SEO](seo/) | Search engine optimization research and reporting: People also ask questions and related searches, Search Console recommendations briefs, and long-tail updates for existing blog posts |
 | [GEO](geo/) | Generative engine optimization: a Claude Code toolkit of skills, agents, and scripts for visibility in AI search, covering citability, AI crawler access, llms.txt, brand mentions, structured data, audits, and client reports |
 | [Analytics](analytics/) | Website analytics reporting from PostHog: landing page performance, and single-page reports with recommendations |
+| [Social](social/) | Organic social media: LinkedIn posts written from your blog posts, checked, and scheduled |
 
 More areas will be added as their first skills are ready.
 
@@ -39,6 +40,8 @@ More areas will be added as their first skills are ready.
 - **[seo-people-also-ask](seo/seo-people-also-ask/)**: Searches Google for a term in your own Chrome through Claude in Chrome and returns the "People also ask" questions and "People also search for" terms, in Google's order and wording. It opens a few questions first so Google loads more, and stops for you if Google shows a CAPTCHA. ([Guide](guides/seo/seo-people-also-ask.md))
 - **[seo-search-console-brief](seo/seo-search-console-brief/)**: Pulls your Google Search Console data through a connector or the Performance report export and turns it into a ranked SEO recommendations brief. A script compares two periods to find page-one results that get fewer clicks than they should, searches close to the top, pages losing clicks with the likely cause, and pages competing for the same search, with every number tied to its dates. ([Guide](guides/seo/seo-search-console-brief.md))
 
+- **[long-tail-blog-updates](seo/long-tail-blog-updates/)**: Pulls your Google Search Console queries through a Search Console or Ahrefs connector, your browser, or an export, and a script keeps the long searches (5 or more words) your blog posts get impressions for but few clicks. Each query is matched to the post Google shows and labeled (add a section, strengthen an answer, fix the title or snippet, wrong page, or new post idea), and you get a priority table plus ready-to-paste copy for the top 5 posts. ([Guide](guides/seo/long-tail-blog-updates.md))
+
 ### GEO
 
 One connected toolkit for Claude Code, installed together with its own installer. See [geo/README.md](geo/README.md#install) to install it.
@@ -61,6 +64,7 @@ One connected toolkit for Claude Code, installed together with its own installer
 - **[geo-proposal](geo/skills/geo-proposal/)**: Writes a GEO service proposal from an audit, with three packages, pricing, and a timeline. ([Guide](guides/geo/geo-proposal.md))
 - **[geo-compare](geo/skills/geo-compare/)**: Compares two audits of the same site and writes a monthly progress report for the client. ([Guide](guides/geo/geo-compare.md))
 - **[geo-update](geo/skills/geo-update/)**: Updates an installed copy of the GEO toolkit from this repo, showing what changed first. ([Guide](guides/geo/geo-update.md))
+- **[geo for the Claude app](geo/app/geo/)**: The `/geo` audit commands as one skill for Claude on the web and desktop. Reads sites through Claude in Chrome or the desktop app's built-in browser, and puts the audit in a Claude doc. ([Guide](guides/geo/geo-app.md))
 
 Agents that run in parallel during a full audit:
 
@@ -74,6 +78,10 @@ Agents that run in parallel during a full audit:
 
 - **[posthog-landing-page-report](analytics/posthog-landing-page-report/)**: Pulls landing page data from PostHog through its connector or SQL editor exports and builds a landing page report: sessions, bounce rate, time per session, channels, scroll depth, and conversions per landing page against the period before. A script computes every number and lists only the changes beyond normal variation, plus pages converting clearly above or below the rest and signs of broken conversion tracking. ([Guide](guides/analytics/posthog-landing-page-report.md))
 - **[posthog-page-optimization](analytics/posthog-page-optimization/)**: Pulls PostHog data for one page through its connector or SQL editor exports: visits that start on it against the site's other landing pages, channels, devices, time on page, scroll depth, how far readers get section by section, clicks, rage and dead clicks, form starts against submissions, next pages, and Core Web Vitals. A script computes every number and the signals to act on, then Claude reads the page and writes ranked changes to the page, each with a draft, its evidence, a metric to watch, and whether to A/B test it. With `--competitors` and a target keyword, it also reads the top Google results for that keyword and compares how they're built with the page. ([Guide](guides/analytics/posthog-page-optimization.md))
+
+### Social
+
+- **[linkedin-post-from-blog](social/linkedin-post-from-blog/)**: Reads a blog post from a URL, pasted text, or a file and writes three LinkedIn drafts from different angles, using only facts from the post, with the link in the first comment. A script checks the length, what shows before "see more", and every number against the post, and after you pick a draft and approve the time, it schedules the post through a connected scheduler (Ahrefs, Buffer, Typefully, or Ordinal) or LinkedIn's own scheduler in your browser. ([Guide](guides/social/linkedin-post-from-blog.md))
 
 ## How the repo is organized
 
@@ -127,7 +135,7 @@ Leave off `--global` to install into the current project only.
 
 ### The GEO toolkit
 
-The skills in [geo/](geo/) are one toolkit that runs in Claude Code. Install them together with the toolkit's installer, as described in [geo/README.md](geo/README.md#install), rather than one by one.
+The skills in [geo/](geo/) are one toolkit that runs in Claude Code. Install them together with the toolkit's installer, as described in [geo/README.md](geo/README.md#install), rather than one by one. To run the audit commands in the Claude app instead, upload the single skill in [geo/app/geo/](geo/app/geo/), as its [guide](guides/geo/geo-app.md) describes.
 
 ### Claude API
 

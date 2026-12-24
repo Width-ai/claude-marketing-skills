@@ -10,6 +10,10 @@ instead: an orchestrator skill at <area>/<name>/SKILL.md, sub-skills at
 <area>/skills/<name>/SKILL.md, and agents at <area>/agents/<name>.md, installed
 together by the toolkit's own installer. Toolkit files are kept as upstream
 wrote them, so only names, descriptions, guides, and indexes are checked there.
+A toolkit area can also hold app builds at <area>/app/<name>/SKILL.md: a single
+skill that runs the toolkit in the Claude app. App builds follow the standalone
+skill rules, may share a name with the toolkit skill they port (they're never
+installed together), and have a guide at guides/<area>/<name>-app.md.
 
 Dependency-free, so it runs anywhere with Python 3.9 or later:
 
@@ -308,6 +312,56 @@ def check_toolkit_guide(area: Path, guide: Path, target: str) -> None:
         error(guide, "is missing the **Version** row in At a glance")
 
 
+def check_app_builds(area: Path, area_readme: str, root_readme: str, app_guides: set) -> list[Path]:
+    """Check a toolkit area's app builds. Returns the SKILL.md files they hold."""
+    app_dir = area / "app"
+    if not app_dir.is_dir():
+        return []
+    skill_files: list[Path] = []
+    app_names: dict[str, Path] = {}
+    for child in sorted(app_dir.iterdir()):
+        if child.name in IGNORED_FILES:
+            continue
+        if child.is_file() or not (child / "SKILL.md").exists():
+            error(child, "only app build folders belong in app/: <area>/app/<name>/SKILL.md")
+            continue
+        skill_files.append(child / "SKILL.md")
+        version = check_skill(area, child, app_names)
+        name = child.name
+        guide = ROOT / "guides" / area.name / f"{name}-app.md"
+        target = f"{area.name}/app/{name}/"
+        if not guide.exists():
+            error(child, f"has no guide. Create {rel(guide)} from templates/guide-template.md.")
+        else:
+            app_guides.add(guide)
+            text = read(guide)
+            check_text_rules(guide, text, placeholders=True, em_dashes=True)
+            if not text.lstrip().startswith("# "):
+                error(guide, "must start with a # title")
+            if f"](../../{target})" not in text:
+                error(guide, f"is missing the **Skill folder:** link to ../../{target}")
+            positions = []
+            for heading in GUIDE_SECTIONS:
+                found = re.search(rf"(?m)^{re.escape(heading)}\s*$", text)
+                if not found:
+                    error(guide, f"is missing the section {heading!r}")
+                else:
+                    positions.append(found.start())
+            if len(positions) == len(GUIDE_SECTIONS) and positions != sorted(positions):
+                error(guide, "sections are out of order. Follow templates/guide-template.md.")
+            row = VERSION_ROW_RE.search(text)
+            if not row:
+                error(guide, "is missing the **Version** row in At a glance")
+            elif version and row.group(1) != version:
+                error(guide, f"Version row says {row.group(1)!r} but SKILL.md metadata.version is {version!r}")
+        guide_rel = guide.relative_to(ROOT).as_posix()
+        if f"(app/{name}/)" not in area_readme or f"../{guide_rel}" not in area_readme:
+            error(area / "README.md", f"must list app build {name} with links to (app/{name}/) and (../{guide_rel})")
+        if guide_rel not in root_readme:
+            error(ROOT / "README.md", f"must list app build {name} with a link to {guide_rel}")
+    return skill_files
+
+
 def check_toolkit_area(area: Path, area_readme: str, root_readme: str, seen_names: dict[str, Path],
                        toolkit_guides: set) -> list[Path]:
     """Check a toolkit area. Returns the SKILL.md files it holds."""
@@ -368,6 +422,7 @@ def main() -> int:
     skills: list[tuple[Path, Path]] = []
     seen_names: dict[str, Path] = {}
     toolkit_skill_files: list[Path] = []
+    app_skill_files: list[Path] = []
     toolkit_guides: set = set()
 
     for area in areas:
@@ -385,6 +440,7 @@ def main() -> int:
 
         if (area / "skills").is_dir():
             toolkit_skill_files += check_toolkit_area(area, area_readme, root_readme, seen_names, toolkit_guides)
+            app_skill_files += check_app_builds(area, area_readme, root_readme, toolkit_guides)
             continue
 
         for child in sorted(area.iterdir()):
@@ -408,7 +464,7 @@ def main() -> int:
                 error(root_readme_path, f"must list {name} in the Skills section with a link to guides/{area.name}/{name}.md")
 
     # A SKILL.md anywhere else won't be found by the indexes or installed the way the guides describe.
-    skill_files = {child / "SKILL.md" for _, child in skills} | set(toolkit_skill_files)
+    skill_files = {child / "SKILL.md" for _, child in skills} | set(toolkit_skill_files) | set(app_skill_files)
     for path in sorted(ROOT.rglob("SKILL.md")):
         if any(part.startswith(".") or part == "node_modules" for part in path.relative_to(ROOT).parts):
             continue
@@ -446,6 +502,8 @@ def main() -> int:
         return 1
 
     extra = f" plus {len(toolkit_skill_files)} toolkit skills" if toolkit_skill_files else ""
+    if app_skill_files:
+        extra += f" and {len(app_skill_files)} app build{'s' if len(app_skill_files) != 1 else ''}"
     print(f"OK: {len(areas)} areas, {len(skills)} skills{extra}, all valid.")
     return 0
 
